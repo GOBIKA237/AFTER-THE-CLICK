@@ -1,0 +1,1335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DEAD SIGNAL — Chapter 3: Logged In As You</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:Georgia,serif;color:#fff}
+.scr{position:fixed!important;inset:0!important;display:none;flex-direction:column;overflow:hidden}
+.scr.on{display:flex!important;flex-direction:column!important;position:fixed!important;inset:0!important}
+#hud{position:fixed;top:0;left:0;right:0;height:42px;background:rgba(0,0,0,.92);border-bottom:1px solid rgba(255,255,255,.06);display:none;align-items:center;justify-content:space-between;padding:0 18px;z-index:500}
+#hud.on{display:flex}
+.hud-l{font-size:10px;color:rgba(255,255,255,.22);letter-spacing:2px;text-transform:uppercase;font-family:'Courier New',monospace}
+.timer{font-family:'Courier New',monospace;font-size:22px;color:#fff;letter-spacing:3px;transition:color .3s}
+.timer.warn{color:#ff9f0a;animation:tp 1s ease infinite}
+.timer.crit{color:#ff3b30;animation:tp .5s ease infinite}
+@keyframes tp{0%,100%{opacity:1}50%{opacity:.3}}
+.lives{display:flex;gap:5px}
+.lf{width:9px;height:9px;border-radius:50%;background:rgba(255,159,10,.85)}
+.lf.lost{background:rgba(255,59,48,.2)}
+.hud-ph{font-size:10px;color:rgba(255,255,255,.2);font-family:'Courier New',monospace;letter-spacing:1px}
+#nar{position:fixed;bottom:0;left:0;right:0;background:rgba(0,0,0,.94);border-top:1px solid rgba(255,255,255,.04);padding:11px 18px 13px;display:none;align-items:center;gap:12px;z-index:400;min-height:56px}
+#nar.on{display:flex}
+#nartxt{font-size:13px;color:rgba(245,240,232,.6);line-height:1.65;font-style:italic;flex:1}
+#nartxt em{color:rgba(255,159,10,.85);font-style:normal}
+#narhint{font-size:10px;color:rgba(255,255,255,.14);font-family:'Courier New',monospace;text-align:right;flex-shrink:0;max-width:120px;line-height:1.5}
+/* TITLE */
+#titlescr{display:flex!important;flex-direction:column!important;background:#000;align-items:center!important;justify-content:center!important;gap:8px!important}
+.tc-sm{font-size:10px;letter-spacing:4px;color:rgba(255,255,255,.15);text-transform:uppercase;font-family:'Courier New',monospace}
+.tc-ch{font-size:11px;letter-spacing:5px;color:rgba(255,255,255,.2);font-family:'Courier New',monospace}
+.tc-t{font-size:46px;color:#fff;letter-spacing:-2px;line-height:1;text-align:center;max-width:600px}
+.tc-sub{font-size:12px;color:rgba(255,159,10,.7);letter-spacing:2px;font-style:italic}
+.tc-btn{border:1px solid rgba(255,255,255,.25);padding:12px 36px;font-size:12px;color:rgba(255,255,255,.6);letter-spacing:3px;text-transform:uppercase;cursor:pointer;background:transparent;font-family:Georgia,serif;transition:all .2s;margin-top:20px}
+.tc-btn:hover{color:#fff;border-color:#fff;background:rgba(255,255,255,.05)}
+.tc-loc{font-size:10px;color:rgba(255,255,255,.12);margin-top:20px;letter-spacing:1px;font-family:'Courier New',monospace}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.15}}
+@keyframes fadeInUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+/* CUTSCENE */
+#cutscene{background:#0a0a0e;position:relative}
+.cut-line{font-family:Georgia,serif;font-size:15px;color:rgba(255,255,255,0);line-height:2.6;max-width:500px;text-align:center;transition:color .8s;margin:0 auto}
+.cut-line.on{color:rgba(255,255,255,.72)}
+.cut-line.dim{color:rgba(255,255,255,.18)!important}
+.cut-line.red{color:rgba(255,80,75,.8)!important}
+.cut-line.acc{color:rgba(255,159,10,.85)!important}
+.cut-wrap{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px}
+.cut-skip{position:fixed;bottom:20px;right:20px;font-size:10px;color:rgba(255,255,255,.18);cursor:pointer;font-family:'Courier New',monospace;border:1px solid rgba(255,255,255,.08);padding:5px 12px;border-radius:3px}
+.cut-skip:hover{color:rgba(255,255,255,.45);border-color:rgba(255,255,255,.2)}
+/* ROOM */
+#roomscene{background:#0c0c14;position:relative}
+.rm-wall{position:absolute;inset:0;background:linear-gradient(165deg,#0a0a12,#111118)}
+.rm-ceil{position:absolute;top:0;left:15%;right:15%;height:4px;background:rgba(100,110,180,.25);animation:flk 5s ease infinite}
+@keyframes flk{0%,100%{opacity:1}85%{opacity:1}86%{opacity:.1}87%{opacity:1}91%{opacity:.35}92%{opacity:1}}
+.rm-floor{position:absolute;bottom:0;left:0;right:0;height:30%;background:repeating-linear-gradient(90deg,#111118 0,#111118 59px,#0d0d14 59px,#0d0d14 60px);border-top:2px solid #1a1a24}
+.rm-floor::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.55) 0,transparent 60%)}
+/* Desks */
+.rm-desk1{position:absolute;bottom:28%;left:4%;width:28%;height:4.5%;background:linear-gradient(180deg,#1e160a,#16100a);border-top:2px solid #2a1e0e}
+.rm-desk2{position:absolute;bottom:28%;left:36%;width:28%;height:4.5%;background:linear-gradient(180deg,#1e160a,#16100a);border-top:2px solid #2a1e0e}
+.rm-desk3{position:absolute;bottom:28%;right:5%;width:24%;height:4.5%;background:linear-gradient(180deg,#1e160a,#16100a);border-top:2px solid #2a1e0e}
+/* PC monitors */
+.rm-pc{position:absolute;bottom:33%;left:6%;width:18%;height:20%;background:linear-gradient(180deg,#1a1a2a,#12121e);border-radius:4px 4px 0 0;border:1px solid rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:box-shadow .2s}
+.rm-pc:hover{box-shadow:0 0 20px rgba(80,120,255,.2)}
+.rm-pc-screen{width:86%;height:82%;background:radial-gradient(ellipse,#080d1a,#040610);border-radius:2px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px}
+/* Siddharth's phone on desk */
+.rm-phone{position:absolute;bottom:33%;left:40%;width:6%;height:12%;background:#111;border-radius:4px;border:1px solid rgba(255,255,255,.12);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:box-shadow .2s}
+.rm-phone:hover{box-shadow:0 0 14px rgba(100,180,255,.25)}
+/* Noticeboard */
+.rm-board{position:absolute;top:10%;right:6%;width:18%;height:52%;background:#1a1208;border:3px solid #2e1e0a;padding:8px;cursor:pointer;transition:background .2s}
+.rm-board:hover{background:#201608}
+.rm-board-title{font-size:7px;color:rgba(255,180,80,.5);font-family:'Courier New',monospace;text-align:center;margin-bottom:6px;letter-spacing:1px;text-transform:uppercase}
+.rm-pin{width:86%;background:rgba(255,255,255,.88);padding:5px 5px;margin-bottom:4px;font-size:5.5px;color:#222;font-family:'Courier New',monospace;line-height:1.6}
+.rm-pin.yellow{background:#fef3c7}
+.rm-pin.red{background:#fecaca;color:#7f1d1d}
+/* Door */
+.rm-door{position:absolute;top:8%;left:2%;width:9%;height:55%;background:linear-gradient(90deg,#12080a,#1a0e0e);border:2px solid #0a0603;cursor:pointer;transition:box-shadow .2s}
+.rm-door:hover{box-shadow:4px 0 16px rgba(255,100,80,.08)}
+.rm-door::before{content:'';position:absolute;top:8%;left:10%;right:10%;height:35%;border:1.5px solid rgba(0,0,0,.45)}
+.rm-door::after{content:'';position:absolute;top:52%;left:10%;right:10%;height:35%;border:1.5px solid rgba(0,0,0,.45)}
+.rm-dh{position:absolute;right:8%;top:47%;width:4px;height:14px;background:#5a3030;border-radius:2px}
+.rm-kpl{position:absolute;top:38%;left:12%;width:7px;height:7px;border-radius:50%;background:#ff3b30;box-shadow:0 0 6px rgba(255,59,48,.7);animation:blink 1.2s ease infinite}
+/* Forum alert on screen */
+.forum-alert{position:absolute;top:6px;left:0;right:0;background:rgba(255,59,48,.08);border-bottom:1px solid rgba(255,59,48,.15);padding:4px 6px;font-size:6px;color:rgba(255,80,60,.7);font-family:'Courier New',monospace;text-align:center;line-height:1.5}
+/* Characters */
+.rm-char{position:absolute;bottom:29%;display:flex;flex-direction:column;align-items:center}
+.rm-dlg{position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);background:rgba(10,10,22,.97);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:7px 11px;font-size:11px;color:#fff;font-style:italic;max-width:200px;text-align:center;line-height:1.5;box-shadow:0 4px 18px rgba(0,0,0,.7);opacity:0;transition:opacity .3s;z-index:10;pointer-events:none}
+.rm-dlg::after{content:'';position:absolute;top:100%;left:50%;transform:translateX(-50%);border:6px solid transparent;border-top-color:rgba(10,10,22,.97)}
+.rm-dlg.show{opacity:1}
+/* Evidence panel */
+.ev-panel{position:absolute;top:50px;right:10px;background:rgba(0,0,0,.85);border:1px solid rgba(255,159,10,.18);border-radius:8px;padding:8px 12px;display:none;min-width:160px}
+.ev-t{font-size:8px;color:rgba(255,159,10,.5);letter-spacing:1px;text-transform:uppercase;font-family:'Courier New',monospace;margin-bottom:5px}
+.ev-r{font-size:10px;font-family:'Courier New',monospace;color:rgba(255,255,255,.3);line-height:2;display:flex;align-items:center;gap:5px}
+.ev-r.ok{color:rgba(48,209,88,.75)}
+.ev-d{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.14);flex-shrink:0}
+.ev-r.ok .ev-d{background:rgba(48,209,88,.7)}
+/* LAPTOP PANEL */
+#lp{position:fixed;inset:42px 0 56px;z-index:200;display:none;flex-direction:column;background:#0c0c14}
+.lp-bar{background:#131320;border-bottom:1px solid rgba(255,255,255,.06);display:flex;align-items:center;gap:10px;padding:7px 14px;flex-shrink:0}
+.lp-cl{font-size:13px;color:#0a84ff;cursor:pointer;font-family:Arial,sans-serif;padding:2px 6px}
+.lp-ttl{font-size:12px;font-weight:700;color:#fff;font-family:Arial,sans-serif;flex:1;text-align:center}
+.lp-tabs{display:flex;background:#0d0d1a;border-bottom:1px solid rgba(255,255,255,.05);flex-shrink:0;overflow-x:auto}
+.lp-tab{padding:9px 12px;font-size:10px;color:rgba(255,255,255,.28);cursor:pointer;font-family:'Courier New',monospace;border-bottom:2px solid transparent;transition:all .15s;white-space:nowrap;flex-shrink:0}
+.lp-tab.a{color:#fff;border-bottom-color:#0a84ff}
+.lp-tab.locked{color:rgba(255,255,255,.12);cursor:not-allowed}
+.lp-body{flex:1;overflow-y:auto;padding:14px}
+.lp-body::-webkit-scrollbar{width:3px}
+.lp-body::-webkit-scrollbar-thumb{background:#2a2a3a}
+/* TEXT COMPARISON */
+.msg-bubble{max-width:75%;padding:9px 13px;border-radius:16px;font-size:12px;line-height:1.65;margin-bottom:6px;font-family:Arial,sans-serif}
+.msg-in{background:#1e1e2e;color:rgba(255,255,255,.8);align-self:flex-start;border-radius:4px 16px 16px 16px}
+.msg-out{background:#1a4a8a;color:#fff;align-self:flex-end;border-radius:16px 4px 16px 16px}
+.msg-meta{font-size:9px;color:rgba(255,255,255,.25);font-family:'Courier New',monospace;margin-bottom:2px}
+.msg-wrap{display:flex;flex-direction:column;gap:2px}
+.msg-wrap.right{align-items:flex-end}
+.msg-wrap.left{align-items:flex-start}
+/* FORUM POST */
+.forum-wrap{background:#f0f0f0;border-radius:8px;overflow:hidden;font-family:Arial,sans-serif}
+.forum-header{background:#1a1a2e;padding:10px 14px;display:flex;align-items:center;gap:10px}
+.forum-avatar{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#4a90d9,#357abd);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:#fff;flex-shrink:0}
+.forum-user{font-size:11px;color:#fff;font-family:'Courier New',monospace}
+.forum-time{font-size:9px;color:rgba(255,255,255,.3);font-family:'Courier New',monospace}
+.forum-body{padding:14px;background:#f8f8f8;font-size:12px;color:#1a1a1a;line-height:1.85}
+.forum-body p{margin-bottom:8px}
+/* Clickable tells in forum */
+.tell{cursor:pointer;background:rgba(255,159,10,.08);border-bottom:2px dashed rgba(255,159,10,.3);padding:1px 2px;border-radius:2px;transition:all .15s;position:relative}
+.tell:hover{background:rgba(255,159,10,.18);border-bottom-color:rgba(255,159,10,.7)}
+.tell.found{background:rgba(255,59,48,.12);border-bottom:2px solid rgba(255,59,48,.6);pointer-events:none;color:#cc1a1a}
+.tell.found::after{content:'✗';position:absolute;top:-8px;right:-4px;font-size:8px;color:#ff3b30;font-weight:700}
+.hint-btn{font-size:9px;color:rgba(255,159,10,.6);cursor:pointer;font-family:'Courier New',monospace;border:1px solid rgba(255,159,10,.2);padding:3px 8px;border-radius:3px;display:inline-block;margin:4px 2px;transition:all .15s}
+.hint-btn:hover{color:rgba(255,159,10,1);border-color:rgba(255,159,10,.5);background:rgba(255,159,10,.06)}
+.hint-box{background:rgba(255,159,10,.06);border:1px solid rgba(255,159,10,.18);border-radius:6px;padding:8px 12px;font-size:11px;color:rgba(255,159,10,.8);font-family:Arial,sans-serif;line-height:1.65;margin-top:6px;display:none;font-style:italic}
+.hint-box.on{display:block}
+.hint-cost{font-size:9px;color:rgba(255,100,60,.5);font-family:'Courier New',monospace}
+/* TELLS COUNTER */
+.tells-bar{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);border-radius:6px;padding:8px 12px;margin-bottom:10px;font-size:11px;color:rgba(255,255,255,.45);font-family:'Courier New',monospace;display:flex;align-items:center;justify-content:space-between}
+.tells-bar.done{background:rgba(48,209,88,.06);border-color:rgba(48,209,88,.2);color:rgba(48,209,88,.75)}
+/* SCANNER */
+.scanner-wrap{background:#0a0f0a;border:1px solid rgba(0,255,80,.15);border-radius:8px;overflow:hidden;font-family:'Courier New',monospace}
+.scanner-header{background:rgba(0,255,80,.06);padding:10px 14px;border-bottom:1px solid rgba(0,255,80,.12);font-size:11px;color:rgba(0,255,80,.7);letter-spacing:2px;display:flex;align-items:center;gap:8px}
+.scanner-dot{width:8px;height:8px;border-radius:50%;background:rgba(0,255,80,.7);animation:blink .8s ease infinite}
+.scanner-body{padding:14px;font-size:11px;color:rgba(0,255,80,.6);line-height:2}
+.scan-line{opacity:0;transform:translateX(-8px);transition:opacity .3s,transform .3s}
+.scan-line.on{opacity:1;transform:none}
+.scan-line.warn{color:rgba(255,159,10,.8)}
+.scan-line.danger{color:rgba(255,59,48,.85)}
+.scan-line.good{color:rgba(48,209,88,.85)}
+.scan-line.bold{color:#fff;font-size:12px;letter-spacing:1px}
+.scan-bar{height:3px;background:rgba(0,255,80,.12);border-radius:2px;margin:8px 0;overflow:hidden}
+.scan-fill{height:100%;background:rgba(0,255,80,.5);width:0;transition:width .8s}
+.scanner-btn{display:block;width:100%;padding:12px;background:rgba(0,255,80,.08);border:1px solid rgba(0,255,80,.2);border-radius:0;font-size:12px;color:rgba(0,255,80,.8);cursor:pointer;font-family:'Courier New',monospace;letter-spacing:2px;text-align:center;transition:all .2s}
+.scanner-btn:hover{background:rgba(0,255,80,.14);color:#fff}
+.scanner-btn:disabled{opacity:.4;cursor:not-allowed}
+/* EMAIL COMPOSE */
+.email-wrap{background:#f5f5f5;border-radius:8px;overflow:hidden;font-family:Arial,sans-serif}
+.email-header{background:#1a1a2e;padding:10px 14px;font-size:11px;color:rgba(255,255,255,.6);font-family:'Courier New',monospace}
+.email-to{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid #ddd;background:#fff}
+.email-to-lbl{font-size:11px;color:#888;width:50px;flex-shrink:0}
+.email-to-val{font-size:12px;color:#0a84ff}
+.email-subject{padding:8px 14px;border-bottom:1px solid #ddd;background:#fff;font-size:11px;color:#444;font-family:'Courier New',monospace}
+.email-body-div{padding:14px;background:#fff;font-size:12px;color:#333;line-height:1.8;min-height:100px}
+.email-send{display:block;margin:10px 14px;background:#0a84ff;color:#fff;border:none;border-radius:6px;padding:10px 22px;font-size:13px;cursor:pointer;font-family:Arial,sans-serif}
+.email-send:hover{background:#0070d8}
+/* REPLY BUBBLE */
+.reply-wrap{background:#fff;border-radius:8px;padding:14px;margin-top:10px;border-left:3px solid rgba(48,209,88,.5);display:none}
+.reply-wrap.on{display:block}
+.reply-from{font-size:10px;color:#888;font-family:'Courier New',monospace;margin-bottom:6px}
+.reply-txt{font-size:12px;color:#222;line-height:1.8;font-family:Arial,sans-serif;font-style:italic}
+.reply-action{margin-top:10px;background:rgba(48,209,88,.1);border:1px solid rgba(48,209,88,.3);border-radius:6px;padding:9px;text-align:center;font-size:11px;color:rgba(48,209,88,.8);font-family:'Courier New',monospace}
+/* ESCAPE */
+#escOv{position:fixed;inset:0;z-index:700;display:none;flex-direction:column;align-items:center;justify-content:center;background:rgba(0,0,0,.94);backdrop-filter:blur(12px)}
+#escOv.on{display:flex}
+.eo-box{max-width:320px;width:90%;text-align:center}
+.eo-t{font-size:15px;font-weight:700;color:#fff;font-family:Arial,sans-serif;margin-bottom:5px}
+.eo-s{font-size:11px;color:rgba(255,255,255,.3);margin-bottom:16px;font-family:Arial,sans-serif;line-height:1.6}
+.eo-disp{background:#111;border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:13px;font-size:26px;letter-spacing:10px;color:#fff;font-family:'Courier New',monospace;margin-bottom:12px;min-height:56px}
+.eo-kpad{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:8px}
+.eo-k{height:52px;background:rgba(255,255,255,.08);border-radius:8px;font-size:22px;color:#fff;cursor:pointer;border:1px solid rgba(255,255,255,.08);transition:background .1s;font-family:Arial,sans-serif}
+.eo-k:hover{background:rgba(255,255,255,.14)}
+.eo-k:active{background:rgba(255,255,255,.22)}
+.eo-k.gh{background:transparent;pointer-events:none;border-color:transparent}
+.eo-err{font-size:12px;color:#ff3b30;min-height:18px;font-family:Arial,sans-serif;margin-bottom:6px}
+.eo-hint{font-size:11px;color:rgba(255,255,255,.16);line-height:1.6;font-family:Arial,sans-serif;margin-bottom:8px}
+.eo-cancel{font-size:12px;color:rgba(255,255,255,.28);cursor:pointer;font-family:Arial,sans-serif;padding:6px;background:none;border:none;display:block;width:100%;text-align:center}
+/* GAME OVER */
+#gameOver{background:#000;align-items:center;justify-content:center;gap:16px}
+.go-t{font-size:42px;color:rgba(255,59,48,.9)}
+.go-s{font-size:13px;color:rgba(255,255,255,.28);font-family:'Courier New',monospace;text-align:center;line-height:1.9;max-width:360px}
+.go-btn{border:1px solid rgba(255,255,255,.18);padding:10px 28px;font-size:11px;color:rgba(255,255,255,.45);cursor:pointer;background:transparent;transition:all .2s;letter-spacing:2px;font-family:Georgia,serif;margin-top:8px}
+.go-btn:hover{color:#fff;border-color:rgba(255,255,255,.45)}
+/* WIN */
+#winScene{background:#000;align-items:center;justify-content:center;gap:0}
+.ws{font-family:Georgia,serif;font-size:15px;color:rgba(255,255,255,0);line-height:2.8;max-width:440px;text-align:center;transition:color .85s;min-height:24px}
+.ws.on{color:rgba(255,255,255,.72)}
+.ws.dim{color:rgba(255,255,255,.15)!important}
+.ws.acc{color:rgba(255,159,10,.85)!important}
+.ws.grn{color:rgba(48,209,88,.8)!important}
+.ws.red{color:rgba(255,80,75,.8)!important}
+.ws-btn{margin-top:36px;border:1px solid rgba(255,255,255,.14);padding:10px 28px;font-size:11px;color:rgba(255,255,255,.38);cursor:pointer;background:transparent;opacity:0;pointer-events:none;transition:all .3s;letter-spacing:2px;font-family:Georgia,serif}
+.ws-btn.on{opacity:1;pointer-events:auto}
+.ws-btn:hover{color:#fff;border-color:rgba(255,255,255,.4)}
+/* popup */
+.popup-ov{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:9000;display:flex;align-items:center;justify-content:center}
+.popup-box{background:#f5f0e0;border-radius:10px;padding:22px;max-width:340px;width:90%;font-family:Arial,sans-serif;position:relative}
+.popup-close{position:absolute;top:10px;right:14px;font-size:18px;cursor:pointer;color:#888;line-height:1;background:none;border:none}
+.popup-title{font-size:12px;color:#888;font-family:'Courier New',monospace;letter-spacing:1px;margin-bottom:12px}
+
+/* ── PAUSE MODAL ── */
+#pauseModal{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.82);backdrop-filter:blur(10px)}
+#pauseModal.on{display:flex}
+.pm-box{background:#0d0d18;border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:32px 28px;max-width:320px;width:90%;text-align:center}
+.pm-title{font-family:'Courier New',monospace;font-size:13px;color:rgba(255,255,255,.35);letter-spacing:3px;text-transform:uppercase;margin-bottom:8px}
+.pm-big{font-family:Georgia,serif;font-size:32px;color:#fff;letter-spacing:-1px;margin-bottom:24px}
+.pm-btn{display:block;width:100%;padding:13px;border-radius:8px;font-size:12px;letter-spacing:2px;text-transform:uppercase;cursor:pointer;font-family:'Courier New',monospace;font-weight:500;transition:all .2s;border:1px solid transparent;margin-bottom:10px}
+.pm-continue{background:rgba(255,255,255,.1);color:#fff}
+.pm-continue:hover{background:rgba(255,255,255,.2)}
+.pm-home{background:rgba(255,59,48,.1);color:rgba(255,100,80,.9);border-color:rgba(255,59,48,.25)}
+.pm-home:hover{background:rgba(255,59,48,.22);color:#fff}
+.pm-sub{font-size:10px;color:rgba(255,255,255,.18);font-family:'Courier New',monospace;margin-top:6px;line-height:1.6}
+.pause-fab{position:fixed;top:50px;left:50%;transform:translateX(-50%);z-index:600;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:5px 16px;font-size:10px;color:rgba(255,255,255,.4);cursor:pointer;font-family:'Courier New',monospace;letter-spacing:2px;transition:all .2s}
+.pause-fab:hover{color:#fff;border-color:rgba(255,255,255,.35);background:rgba(0,0,0,.8)}
+</style>
+<!-- Firebase for progress saving -->
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+</head>
+<body>
+<!-- TITLE -->
+<div class="scr on" id="titlescr">
+  <div class="tc-sm">Dead Signal &middot; Chapter 3</div>
+  <div class="tc-ch">Chapter 3</div>
+  <div class="tc-t">LOGGED IN AS YOU</div>
+  <div class="tc-sub">your words. your style. not you.</div>
+  <button class="tc-btn" onclick="startCutscene()">&#9654; BEGIN</button>
+  <div class="tc-loc">CS Computer Lab, Block B &middot; 11:30 PM &middot; Friday, October 18</div>
+</div>
+<!-- HUD -->
+<div id="hud">
+  <div class="hud-l">Dead Signal &middot; Ch.3</div>
+  <div class="timer" id="timer">5:00</div>
+  <div style="display:flex;align-items:center;gap:12px">
+    <div class="lives" id="hudLives"><div class="lf" id="l0"></div><div class="lf" id="l1"></div><div class="lf" id="l2"></div></div>
+    <div class="hud-ph" id="hudPh">Find the tells</div>
+  </div>
+</div>
+<div id="nar"><div id="nartxt"></div><div id="narhint"></div></div>
+<!-- CUTSCENE — phone screen intro then forum comments -->
+<div class="scr" id="cutscene" style="background:#000;position:relative;overflow:hidden">
+
+  <!-- Phase 1: Sam reading R's message on Menon's phone -->
+  <div id="phase1" style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px">
+    <div style="font-size:10px;color:rgba(255,255,255,.18);letter-spacing:3px;font-family:'Courier New',monospace;margin-bottom:20px">CS CORRIDOR &middot; 11:08 PM &middot; Oct 18</div>
+
+    <!-- Phone showing R's message + notification -->
+    <div id="samPhone" style="width:280px;background:#1a1a2a;border-radius:22px;border:4px solid #2a2a3a;box-shadow:0 0 60px rgba(100,120,255,.12),0 30px 80px rgba(0,0,0,.8);overflow:hidden;opacity:0;transform:translateY(20px);transition:opacity .6s,transform .6s">
+      <!-- Status -->
+      <div style="background:#0d0d1a;padding:8px 16px 4px;display:flex;justify-content:space-between;font-size:11px;color:#fff;font-family:-apple-system,sans-serif"><span>11:08</span><span>&#9679;&#9679;&#9679; &#128267;</span></div>
+      <!-- Lock screen notification -->
+      <div id="notif1" style="margin:6px 10px;background:rgba(255,255,255,.08);border-radius:12px;padding:10px 12px;opacity:0;transition:opacity .5s">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:5px">
+          <div style="width:24px;height:24px;border-radius:6px;background:#ff3b30;display:flex;align-items:center;justify-content:center;font-size:12px">&#128233;</div>
+          <div style="font-size:10px;color:rgba(255,255,255,.5);font-family:-apple-system,sans-serif">University Portal &middot; now</div>
+        </div>
+        <div style="font-size:12px;color:#fff;font-family:-apple-system,sans-serif;font-weight:600;margin-bottom:2px">Prof. D. Rao (HOD)</div>
+        <div style="font-size:11px;color:rgba(255,255,255,.65);font-family:-apple-system,sans-serif;line-height:1.5">Forwarding this to your attention. A student from your department. This is very concerning.</div>
+        <div id="notifLink" style="font-size:10px;color:#0a84ff;font-family:'Courier New',monospace;margin-top:6px;cursor:pointer;text-decoration:underline">cs.forum/post/siddharth_r_eduflex_response</div>
+      </div>
+      <!-- R message -->
+      <div id="notif2" style="margin:6px 10px 10px;background:rgba(255,80,80,.08);border:1px solid rgba(255,80,80,.18);border-radius:12px;padding:10px 12px;opacity:0;transition:opacity .5s">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:5px">
+          <div style="width:24px;height:24px;border-radius:6px;background:#2a2a3a;display:flex;align-items:center;justify-content:center;font-size:10px;color:rgba(255,80,80,.8);font-family:'Courier New',monospace;font-weight:700">R</div>
+          <div style="font-size:10px;color:rgba(255,80,80,.5);font-family:-apple-system,sans-serif">Unknown &middot; encrypted</div>
+        </div>
+        <div style="font-size:11px;color:rgba(255,180,180,.9);font-family:'Courier New',monospace;line-height:1.6">"They are going after the students now. Siddharth refused them. Check the forum. They used everything."</div>
+      </div>
+    </div>
+
+    <!-- Sam's reaction text -->
+    <div id="samReact" style="margin-top:24px;opacity:0;transition:opacity .6s;text-align:center">
+      <div style="font-size:13px;color:rgba(255,255,255,.55);font-family:Georgia,serif;font-style:italic;line-height:1.9">
+        The HOD forwarded it.<br>R sent a warning.<br>
+        <span style="color:rgba(255,159,10,.8)">Same night. Same post.</span>
+      </div>
+      <div style="margin-top:12px;font-size:12px;color:rgba(255,255,255,.3);font-family:'Courier New',monospace;letter-spacing:1px">SAM clicks the link.</div>
+    </div>
+  </div>
+
+  <!-- Phase 2: Forum post + brutal comments -->
+  <div id="phase2" style="position:absolute;inset:0;display:none;flex-direction:column;overflow:hidden">
+    <!-- Forum header -->
+    <div style="background:#1a1a2e;padding:10px 16px;border-bottom:1px solid rgba(255,255,255,.08);display:flex;align-items:center;gap:10px;flex-shrink:0">
+      <div style="font-size:11px;color:rgba(255,255,255,.4);font-family:'Courier New',monospace;flex:1">CS STUDENT FORUM &mdash; Live post</div>
+      <div style="font-size:10px;color:rgba(255,80,80,.6);font-family:'Courier New',monospace;display:flex;align-items:center;gap:4px"><span style="width:6px;height:6px;border-radius:50%;background:#ff4444;display:inline-block;animation:blink .8s ease infinite"></span>247 views &middot; growing</div>
+    </div>
+    <!-- Post -->
+    <div style="background:#f5f5f5;padding:14px 16px;border-bottom:3px solid #e0e0e0;flex-shrink:0">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+        <div style="width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#4a90d9,#357abd);display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;color:#fff">S</div>
+        <div>
+          <div style="font-size:13px;font-weight:700;color:#1a1a1a;font-family:-apple-system,sans-serif">siddharth_r &mdash; CS Year 3</div>
+          <div style="font-size:11px;color:#888;font-family:-apple-system,sans-serif">Posted 47 min ago &middot; 247 views</div>
+        </div>
+      </div>
+      <div style="font-size:12px;color:#333;font-family:-apple-system,sans-serif;line-height:1.75">
+        <strong>Re: Prof. Menon Research &amp; the Eduflex Partnership</strong><br><br>
+        "The concerns being raised lack academic rigour. Partnering with Eduflex was the correct decision for the university. The research Prof. Menon was conducting was unnecessarily alarmist and has caused undue panic among students."
+      </div>
+    </div>
+    <!-- Comments section - scrolls automatically -->
+    <div style="background:#fff;font-size:9px;color:#888;font-family:'Courier New',monospace;padding:6px 14px;border-bottom:1px solid #eee;flex-shrink:0">38 COMMENTS &mdash; sorted by: newest</div>
+    <div id="commentsArea" style="flex:1;overflow-y:auto;background:#fff;padding:0">
+      <!-- Comments appear one by one via JS -->
+    </div>
+    <!-- Sam decides to go -->
+    <div id="samDecide" style="background:#0a0a14;padding:12px 16px;border-top:1px solid rgba(255,255,255,.06);display:none;flex-shrink:0">
+      <div style="font-size:12px;color:rgba(255,255,255,.5);font-family:Georgia,serif;font-style:italic;line-height:1.8;margin-bottom:8px">
+        Sam stares at the comments. <span style="color:rgba(255,159,10,.8)">None of this is Siddharth.</span><br>
+        CS Block B is 4 minutes away.
+      </div>
+      <button onclick="toRoom()" style="background:rgba(255,59,48,.12);border:1px solid rgba(255,59,48,.3);border-radius:8px;padding:10px 24px;font-size:12px;color:rgba(255,80,60,.85);cursor:pointer;font-family:'Courier New',monospace;letter-spacing:1px;display:block;width:100%">Get to Siddharth. Now. &rarr;</button>
+    </div>
+  </div>
+
+  <div class="cut-skip" onclick="toRoom()">Skip &rarr;</div>
+</div>
+<!-- ROOM -->
+<div class="scr" id="roomscene">
+  <div class="rm-wall"></div><div class="rm-ceil"></div><div class="rm-floor"></div>
+  <div class="rm-desk1"></div><div class="rm-desk2"></div><div class="rm-desk3"></div>
+  <!-- PC (main interaction) -->
+  <div class="rm-pc" onclick="openLaptop()" title="Lab PC">
+    <div class="rm-pc-screen">
+      <div class="forum-alert">&#9888; FORUM POST LIVE &mdash; 247 views</div>
+      <div style="font-size:7px;color:rgba(100,120,255,.4);font-family:'Courier New',monospace;text-align:center;line-height:1.8;margin-top:8px">CS STUDENT<br>FORUM<br>&middot; click &middot;</div>
+    </div>
+  </div>
+  <!-- Phone -->
+  <div class="rm-phone" onclick="showPhone()" title="Siddharth's phone">
+    <div style="font-size:18px">&#128241;</div>
+  </div>
+  <!-- Noticeboard -->
+  <div class="rm-board" id="noticeBoard" onclick="showBoard()">
+    <div class="rm-board-title">CS Dept Contacts</div>
+    <div class="rm-pin yellow">Dr. Rao &mdash; HOD<br>rao.cs@univ.edu</div>
+    <div class="rm-pin">Lab Booking<br>labadmin@univ.edu</div>
+    <div class="rm-pin red">IT Security<br>itsec@univ.edu<br>&mdash;<br>Student Forum Admin<br><strong>meera.cs@univ.edu</strong></div>
+    <div class="rm-pin" style="font-size:5px;color:#555;background:#eee">&#128204; tap for full contact list</div>
+  </div>
+  <!-- Door -->
+  <div class="rm-door" onclick="tryDoor()"><div class="rm-dh"></div><div class="rm-kpl" id="kpLight"></div></div>
+  <!-- Characters -->
+  <div class="rm-char" style="left:52%"><div class="rm-dlg" id="rdSid"></div><div style="width:28px;height:28px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#8090d4,#6070b8)"></div><div style="width:22px;height:30px;border-radius:4px 4px 2px 2px;background:#2a4a8a;margin-top:-2px"></div><div style="font-size:8px;color:rgba(255,255,255,.28);font-family:'Courier New',monospace;margin-top:3px">SIDDHARTH</div></div>
+  <div class="rm-char" style="left:64%"><div class="rm-dlg" id="rdSam"></div><div style="width:28px;height:28px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#d4a574,#c8956a)"></div><div style="width:22px;height:30px;border-radius:4px 4px 2px 2px;background:#1e3a5f;margin-top:-2px"></div><div style="font-size:8px;color:rgba(255,255,255,.28);font-family:'Courier New',monospace;margin-top:3px">YOU</div></div>
+  <!-- Evidence panel -->
+  <div class="ev-panel" id="evPanel">
+    <div class="ev-t">Evidence</div>
+    <div class="ev-r" id="evr0"><div class="ev-d"></div>3 tells (0/3)</div>
+    <div class="ev-r" id="evr1"><div class="ev-d"></div>AI scan</div>
+    <div class="ev-r" id="evr2"><div class="ev-d"></div>Contact Meera</div>
+  </div>
+</div>
+<!-- LAPTOP PANEL -->
+<div id="lp" style="display:none;flex-direction:column">
+  <div class="lp-bar">
+    <div class="lp-cl" onclick="closeLaptop()">&#8592; Room</div>
+    <div class="lp-ttl" id="lpTitle">CS Student Forum</div>
+  </div>
+  <div class="lp-tabs">
+    <div class="lp-tab a" id="t0" onclick="switchTab(0)">&#128196; Forum Post</div>
+    <div class="lp-tab locked" id="t1">&#128299; AI Scanner</div>
+    <div class="lp-tab locked" id="t2">&#9993; Email Meera</div>
+  </div>
+  <div class="lp-body" id="lpBody"></div>
+</div>
+<!-- ESCAPE KEYPAD -->
+<div id="escOv">
+  <div class="eo-box">
+    <div class="eo-t">Emergency Override</div>
+    <div class="eo-s">Building access reset code.<br>Check the noticeboard &mdash; IT Security PIN.</div>
+    <div class="eo-disp" id="eoDisp">_ _ _ _</div>
+    <div class="eo-kpad">
+      <button class="eo-k" onclick="epk('1')">1</button><button class="eo-k" onclick="epk('2')">2</button><button class="eo-k" onclick="epk('3')">3</button>
+      <button class="eo-k" onclick="epk('4')">4</button><button class="eo-k" onclick="epk('5')">5</button><button class="eo-k" onclick="epk('6')">6</button>
+      <button class="eo-k" onclick="epk('7')">7</button><button class="eo-k" onclick="epk('8')">8</button><button class="eo-k" onclick="epk('9')">9</button>
+      <button class="eo-k gh"></button><button class="eo-k" onclick="epk('0')">0</button><button class="eo-k" onclick="epk('del')">&#9003;</button>
+    </div>
+    <div class="eo-err" id="eoErr"></div>
+    <div class="eo-hint">IT Security emergency PIN is on the noticeboard.</div>
+    <button class="eo-cancel" onclick="document.getElementById('escOv').classList.remove('on')">&#8592; back</button>
+  </div>
+</div>
+<!-- GAME OVER -->
+<div class="scr" id="gameOver">
+  <div class="go-t" id="goTitle">Time's Up.</div>
+  <div class="go-s">The student newspaper screenshot the post.<br>It's indexed. Permanent.<br><br>Siddharth's academic record — destroyed.<br>Eduflex won this round.</div>
+  <button class="go-btn" onclick="location.reload()">Try Again</button>
+</div>
+<!-- WIN -->
+<div class="scr" id="winScene">
+  <div class="ws" id="ws0">The posts come down. 4 minutes to spare.</div>
+  <div class="ws" id="ws1">Siddharth stares at the screen for a long time.</div>
+  <div class="ws acc" id="ws2">"They used three years of my work to write one post."</div>
+  <div class="ws" id="ws3">"Everything I typed. Everything I submitted. Everything I said."</div>
+  <div class="ws acc" id="ws4">"The scanner caught it in 8 seconds."</div>
+  <div class="ws" id="ws5">"Why doesn't the forum have this built in?"</div>
+  <div class="ws" id="ws6">You show him the IP in the scan result. Eduflex Analytics.</div>
+  <div class="ws acc" id="ws7">"Prof. Menon had that IP in her notes. She knew."</div>
+  <div class="ws" id="ws8">Outside, the corridor light flickers.</div>
+  <div class="ws red" id="ws9">Footsteps. Getting closer.</div>
+  <div class="ws" id="ws10">"Someone knows you were here tonight." &mdash; Chapter 4</div>
+  <button class="ws-btn" id="wsBtn" onclick="window.location.href='chapter4.html'">&mdash; Chapter 4 &mdash;</button>
+</div>
+<script>
+var G = {
+  timerSec: 300, timerRunning: false, lives: 3,
+  escCode: '3847', escEntry: '',
+  tells: [], scanDone: false, emailSent: false,
+  hintCounts: [0, 0, 0],
+  currentTab: 0, phoneRead: false
+};
+var timerInt = null;
+
+function show(id) {
+  document.querySelectorAll('.scr').forEach(function(s){ s.classList.remove('on'); });
+  var el = document.getElementById(id);
+  if(el) el.classList.add('on');
+}
+function setPhase(t){ var el=document.getElementById('hudPh'); if(el) el.textContent=t; }
+
+var nQ=[], nR=false;
+function nar(t,h){
+  h=h||'';
+  nQ.push({t:t,h:h});
+  if(!nR) runNar();
+}
+function runNar(){
+  if(!nQ.length){nR=false;return;} nR=true;
+  var item=nQ.shift();
+  var el=document.getElementById('nartxt'), hl=document.getElementById('narhint');
+  if(el){el.style.opacity='0';setTimeout(function(){el.innerHTML=item.t;el.style.opacity='1';},180);el.style.transition='opacity .2s';}
+  if(hl) hl.textContent=item.h;
+  setTimeout(runNar, 4200);
+}
+
+function startTimer(){
+  if(G.timerRunning) return;
+  G.timerRunning=true;
+  document.getElementById('hud').classList.add('on');
+  document.getElementById('nar').classList.add('on');
+  timerInt=setInterval(function(){
+    G.timerSec--;
+    renderTimer();
+    if(G.timerSec<=0){clearInterval(timerInt);doGameOver();}
+    else if(G.timerSec===180) nar('Three minutes left. <em>Focus on the forum post.</em>','find all 3 tells');
+    else if(G.timerSec===120) nar('Two minutes. Every second matters.','run the scanner');
+    else if(G.timerSec===60) nar('<em>One minute.</em> Email Meera. Now.','Email tab');
+    else if(G.timerSec===30) nar('30 seconds. The newspaper is loading the page.','HURRY');
+  },1000);
+}
+function renderTimer(){
+  var m=Math.floor(G.timerSec/60), s=G.timerSec%60;
+  var el=document.getElementById('timer');
+  if(!el) return;
+  el.textContent=m+':'+(s<10?'0':'')+s;
+  el.className='timer'+(G.timerSec<=60?' crit':G.timerSec<=120?' warn':'');
+}
+function penalise(sec){
+  sec=sec||30;
+  G.lives--;
+  G.timerSec=Math.max(1,G.timerSec-sec);
+  renderTimer();
+  for(var i=0;i<3;i++){var lf=document.getElementById('l'+i);if(lf)lf.className='lf'+(i>=G.lives?' lost':'');}
+  if(G.lives<=0){clearInterval(timerInt);setTimeout(doGameOver,700);}
+}
+
+// CUTSCENE
+// COMMENTS DATA — brutal, realistic, unfiltered
+var COMMENTS = [
+  {user:'anon_cs_2024', color:'#e53935', time:'2 min ago',
+   text:'wow. so he was PAID by eduflex this whole time. and here he was acting like the concerned student. disgusting.'},
+  {user:'priya_k22', color:'#555', time:'3 min ago',
+   text:'i sat next to him in algorithms. always seemed off. now i understand why he never talked about the prof menon stuff.'},
+  {user:'cs_notice_board', color:'#b71c1c', time:'5 min ago',
+   text:'EVERYONE SHARE THIS. this is the person who was trying to get us to distrust eduflex. turns out HE was the plant.'},
+  {user:'rahul_m_cs3', color:'#333', time:'6 min ago',
+   text:'people like him are why this university cant have real conversations. he let eduflex off the hook by spreading fake fear.'},
+  {user:'anon_verified', color:'#c62828', time:'7 min ago',
+   text:'screenshot saved. sending to the student union. he needs to be investigated. using a missing professor to push an agenda.'},
+  {user:'dept_watchdog', color:'#444', time:'9 min ago',
+   text:'i always thought his little act was suspicious. crying wolf about data collection while eduflex gives our labs funding. follow the money.'},
+  {user:'campus_truth', color:'#d32f2f', time:'11 min ago',
+   text:'he should be removed from the CS society committee immediately. cannot have someone with these ethics in a position of trust.'},
+  {user:'anon_firstyr', color:'#666', time:'13 min ago',
+   text:'actually scared. i believed him when he said eduflex was sketchy. feels so stupid now. he played all of us.'},
+  {user:'mod_alert', color:'#b71c1c', time:'14 min ago',
+   text:'THREAD NOTICE: multiple reports received. Post is under review. Comments remain open per forum policy. — mod team'},
+  {user:'real_cs_student', color:'#444', time:'16 min ago',
+   text:'the worst part is he used menon disappearing to make his conspiracy look real. that is genuinely evil. she could be in danger and he is using it.'},
+  {user:'anon_3339', color:'#333', time:'18 min ago',
+   text:'bet you he was the one who sabotaged her research in the first place. think about it.'},
+  {user:'sibling_of_cs3', color:'#555', time:'20 min ago',
+   text:'my brother is in his class. coming home saying siddharth told them not to sign up for eduflex. spreading paranoia. the audacity to then post this.'}
+];
+
+function startCutscene(){
+  show('cutscene');
+  // Phase 1 — Sam sees notifications
+  setTimeout(function(){
+    var ph=document.getElementById('samPhone');
+    if(ph){ph.style.opacity='1';ph.style.transform='translateY(0)';}
+  },500);
+  setTimeout(function(){
+    var n1=document.getElementById('notif1');if(n1)n1.style.opacity='1';
+  },1400);
+  setTimeout(function(){
+    var n2=document.getElementById('notif2');if(n2)n2.style.opacity='1';
+  },2600);
+  setTimeout(function(){
+    var r=document.getElementById('samReact');if(r)r.style.opacity='1';
+  },3800);
+  // Transition to phase 2
+  setTimeout(function(){
+    document.getElementById('phase1').style.opacity='0';
+    document.getElementById('phase1').style.transition='opacity .5s';
+    setTimeout(function(){
+      document.getElementById('phase1').style.display='none';
+      var p2=document.getElementById('phase2');
+      if(p2)p2.style.display='flex';
+      startComments();
+    },500);
+  },5500);
+}
+
+function startComments(){
+  var area=document.getElementById('commentsArea');
+  if(!area) return;
+  COMMENTS.forEach(function(cm, i){
+    setTimeout(function(){
+      var wrap=document.createElement('div');
+      wrap.style.cssText='padding:12px 14px;border-bottom:1px solid #f0f0f0;animation:fadeInUp .4s ease forwards;opacity:0';
+      wrap.innerHTML='<div style="display:flex;align-items:center;gap:8px;margin-bottom:5px">'
+        +'<div style="width:28px;height:28px;border-radius:50%;background:'+cm.color+';display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;flex-shrink:0">'+cm.user.charAt(0).toUpperCase()+'</div>'
+        +'<div><div style="font-size:12px;font-weight:600;color:#1a1a1a;font-family:-apple-system,sans-serif">'+cm.user+'</div>'
+        +'<div style="font-size:10px;color:#aaa;font-family:-apple-system,sans-serif">'+cm.time+'</div></div>'
+        +'</div>'
+        +'<div style="font-size:13px;color:#1a1a1a;font-family:-apple-system,sans-serif;line-height:1.7;padding-left:36px">'+cm.text+'</div>';
+      area.appendChild(wrap);
+      // fade in
+      setTimeout(function(){wrap.style.opacity='1';},50);
+      area.scrollTop=area.scrollHeight;
+      // Show Sam decide button after last comment
+      if(i===COMMENTS.length-1){
+        setTimeout(function(){
+          var sd=document.getElementById('samDecide');
+          if(sd)sd.style.display='block';
+        },800);
+      }
+    }, i*600);
+  });
+}
+
+function toRoom(){
+  show('roomscene');
+  document.getElementById('evPanel').style.display='block';
+  document.getElementById('hud').classList.add('on');
+  document.getElementById('nar').classList.add('on');
+  startTimer();
+  setPhase('Find the tells');
+  updateEv();
+  setTimeout(function(){rdlg('rdSid',"That post went live an hour ago. I didn't write it. I swear.",0,4000);},800);
+  setTimeout(function(){rdlg('rdSam',"I believe you. Let's prove it. Where are your real messages?",4200,3500);},800);
+  setTimeout(function(){rdlg('rdSid',"Phone's on the desk. And that PC has the forum open.",8000,3500);},800);
+  setTimeout(function(){
+    nar('Read his real texts on the phone first. Then open the forum post on the PC.','click the phone first');
+  },11000);
+}
+function rdlg(id,t,d,dur){
+  setTimeout(function(){
+    var e=document.getElementById(id);if(!e)return;
+    e.textContent=t;e.classList.add('show');
+    setTimeout(function(){e.classList.remove('show');},dur||3000);
+  },d||0);
+}
+
+function updateEv(){
+  var rows=[
+    {id:'evr0',label:'3 tells ('+G.tells.length+'/3)',key:'tells'},
+    {id:'evr1',label:'AI scan',key:'scan'},
+    {id:'evr2',label:'Contact Meera',key:'email'},
+  ];
+  var states={tells:(G.tells.length>=3||G.phraseSubmitted),scan:G.scanDone,email:G.emailSent};
+  rows.forEach(function(r){
+    var el=document.getElementById(r.id);if(!el)return;
+    var done=states[r.key];
+    el.className='ev-r'+(done?' ok':'');
+    el.innerHTML='<div class="ev-d"></div>'+(r.id==='evr0'?('3 tells ('+G.tells.length+'/3)'):r.label)+(done?' \u2713':'');
+  });
+  // Unlock scanner tab after all tells found
+  if(G.tells.length>=3){
+    var t1=document.getElementById('t1');
+    if(t1) t1.className='lp-tab';
+    t1.onclick=function(){switchTab(1);};
+  }
+  // Unlock email tab after scan done
+  if(G.scanDone){
+    var t2=document.getElementById('t2');
+    if(t2) t2.className='lp-tab';
+    t2.onclick=function(){switchTab(2);};
+  }
+}
+
+// PHONE popup
+function showPhone(){
+  G.phoneRead=true;
+  var old=document.getElementById('phonePop');if(old)old.remove();
+
+  // Build using DOM - no string escaping issues
+  var ov=document.createElement('div');
+  ov.id='phonePop';
+  ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:9000;display:flex;align-items:center;justify-content:center';
+  document.body.appendChild(ov);
+
+  // Return to lab button
+  var retBtn=document.createElement('div');
+  retBtn.style.cssText='position:fixed;top:14px;left:14px;z-index:9001;background:rgba(0,0,0,.8);border:1px solid rgba(255,255,255,.22);border-radius:8px;padding:8px 16px;font-size:11px;color:rgba(255,255,255,.8);cursor:pointer;font-family:Courier New,monospace;letter-spacing:1px';
+  retBtn.textContent='← Return to Lab';
+  retBtn.onclick=function(){ov.remove();};
+  ov.appendChild(retBtn);
+
+  // Phone shell
+  var phone=document.createElement('div');
+  phone.style.cssText='width:320px;max-height:90vh;background:#000;border-radius:42px;border:8px solid #1c1c1e;box-shadow:0 0 0 1px #3a3a3c,0 40px 100px rgba(0,0,0,.95);display:flex;flex-direction:column;overflow:hidden';
+  ov.appendChild(phone);
+
+  // Notch
+  var notch=document.createElement('div');
+  notch.style.cssText='background:#000;height:28px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:2px;flex-shrink:0';
+  notch.innerHTML='<div style="width:100px;height:22px;background:#1c1c1e;border-radius:0 0 16px 16px;display:flex;align-items:center;justify-content:center;gap:8px"><div style="width:10px;height:10px;border-radius:50%;background:#2c2c2e"></div><div style="width:44px;height:6px;border-radius:4px;background:#2c2c2e"></div></div>';
+  phone.appendChild(notch);
+
+  // Status bar
+  var status=document.createElement('div');
+  status.style.cssText='background:#000;padding:2px 20px 6px;display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:600;color:#fff;font-family:-apple-system,sans-serif;flex-shrink:0';
+  status.innerHTML='<span>11:30</span><span style="font-size:11px">&#9679;&#9679;&#9679;&nbsp;&#128267;&nbsp;&#128267;</span>';
+  phone.appendChild(status);
+
+  // Nav header
+  var hdr=document.createElement('div');
+  hdr.id='phoneHeader';
+  hdr.style.cssText='background:#f2f2f7;padding:8px 16px;display:flex;align-items:center;gap:8px;border-bottom:1px solid #d1d1d6;flex-shrink:0';
+  hdr.innerHTML='<div id="phoneBack" onclick="showConvList()" style="color:#007aff;font-size:17px;cursor:pointer;font-family:-apple-system,sans-serif;display:none;line-height:1">&#8249;</div>'
+    +'<div id="phoneTitle" style="font-size:17px;font-weight:600;color:#000;font-family:-apple-system,sans-serif;flex:1;text-align:center">Messages</div>'
+    +'<div style="width:20px"></div>';
+  phone.appendChild(hdr);
+
+  // Scrollable content
+  var content=document.createElement('div');
+  content.id='phoneContent';
+  content.style.cssText='flex:1;overflow-y:auto;background:#fff;-webkit-overflow-scrolling:touch';
+  phone.appendChild(content);
+
+  // Conversation list
+  var convList=document.createElement('div');
+  convList.id='convList';
+  // Build conv list with DOM - avoids all quote escaping
+  function makeRow(name, initial, gradient, preview, date){
+    var row=document.createElement('div');
+    row.style.cssText='display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid #e5e5ea;cursor:pointer;background:#fff';
+    row.onmouseover=function(){row.style.background='#f5f5f5';};
+    row.onmouseout=function(){row.style.background='#fff';};
+    row.onclick=function(){showConv(name);};
+    var avatar=document.createElement('div');
+    avatar.style.cssText='width:48px;height:48px;border-radius:50%;background:'+gradient+';display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;color:#fff;flex-shrink:0';
+    avatar.textContent=initial;
+    var info=document.createElement('div');
+    info.style.cssText='flex:1;min-width:0';
+    var infoTop=document.createElement('div');
+    infoTop.style.cssText='display:flex;justify-content:space-between;margin-bottom:2px';
+    var nm=document.createElement('span');nm.style.cssText='font-size:15px;font-weight:600;color:#000;font-family:-apple-system,sans-serif';nm.textContent=name.charAt(0).toUpperCase()+name.slice(1);
+    var dt=document.createElement('span');dt.style.cssText='font-size:12px;color:#8e8e93;font-family:-apple-system,sans-serif';dt.textContent=date;
+    infoTop.appendChild(nm);infoTop.appendChild(dt);
+    var prev=document.createElement('div');prev.style.cssText='font-size:13px;color:#8e8e93;font-family:-apple-system,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';prev.textContent=preview;
+    info.appendChild(infoTop);info.appendChild(prev);
+    var arrow=document.createElement('div');arrow.style.cssText='font-size:18px;color:#c7c7cc';arrow.innerHTML='&#8250;';
+    row.appendChild(avatar);row.appendChild(info);row.appendChild(arrow);
+    return row;
+  }
+  convList.appendChild(makeRow('arjun','A','linear-gradient(135deg,#5ac8fa,#007aff)','ngl im genuinely scared abt this whole...','Oct 17'));
+  convList.appendChild(makeRow('priya','P','linear-gradient(135deg,#ff6b9d,#c44dff)','idk what to do tbh. feel like we should...','Oct 16'));
+  var note=document.createElement('div');
+  note.style.cssText='margin:10px 12px;background:#fff9e6;border:1px solid #ffc107;border-radius:10px;padding:10px 12px;font-size:12px;color:#7a5500;font-family:-apple-system,sans-serif;line-height:1.6';
+  note.innerHTML='&#128269; <strong>Read both chats.</strong> Note his writing style. Then go back to the lab PC.';
+  convList.appendChild(note);
+  content.appendChild(convList);
+
+
+  // Arjun chat
+  var convArjun=document.createElement('div');
+  convArjun.id='conv-arjun';
+  convArjun.style.cssText='display:none;flex-direction:column;padding:10px 12px;gap:6px;background:#f2f2f7;min-height:100%';
+  // Build Arjun chat with DOM
+  function makeBubble(side, text, bg){
+    var row=document.createElement('div');
+    row.style.cssText='display:flex;justify-content:'+(side==='right'?'flex-end':'flex-start');
+    var bub=document.createElement('div');
+    var br=side==='right'?'18px 18px 4px 18px':'18px 18px 18px 4px';
+    bub.style.cssText='background:'+bg+';border-radius:'+br+';padding:9px 14px;max-width:78%;font-size:15px;color:'+(side==='right'?'#fff':'#000')+';font-family:-apple-system,sans-serif;line-height:1.4'+(side==='left'?';box-shadow:0 1px 2px rgba(0,0,0,.08)':'');
+    bub.textContent=text;
+    row.appendChild(bub);
+    return row;
+  }
+  function makeNote(text){
+    var n=document.createElement('div');
+    n.style.cssText='background:#fff9e6;border:1px solid #ffc107;border-radius:10px;padding:9px 12px;margin-top:6px;font-size:12px;color:#7a5500;font-family:-apple-system,sans-serif;line-height:1.6';
+    n.innerHTML=text;
+    return n;
+  }
+  function makeTs(text){
+    var t=document.createElement('div');
+    t.style.cssText='text-align:center;font-size:11px;color:#8e8e93;font-family:-apple-system,sans-serif;margin:4px 0 8px';
+    t.textContent=text;
+    return t;
+  }
+  convArjun.appendChild(makeTs('Oct 17 · 10:42 PM'));
+  convArjun.appendChild(makeBubble('left','bro did u see the eduflex thing','#fff'));
+  convArjun.appendChild(makeBubble('right','tbh idk man feels super sus af. why do they need our keystrokes lol','#007aff'));
+  convArjun.appendChild(makeBubble('left','u gonna take their job offer?','#fff'));
+  convArjun.appendChild(makeBubble('right','nope. already said no. ngl im genuinely scared abt this whole thing. prof menon research was onto something real','#007aff'));
+  convArjun.appendChild(makeNote('&#128274; <strong>Note:</strong> Uses "tbh" "idk" "ngl" "lol" — no full stops — calls Eduflex "sus af" — trusts Prof. Menon'));
+  content.appendChild(convArjun);
+
+  // Build Priya chat with DOM
+  var convPriya = document.createElement('div');
+  convPriya.id = 'conv-priya';
+  convPriya.style.cssText = 'display:none;flex-direction:column;padding:10px 12px;gap:6px;background:#f2f2f7;min-height:100%';
+  convPriya.appendChild(makeTs('Oct 16 · 9:18 PM'));
+  convPriya.appendChild(makeBubble('right','did u go to her lecture last week? the eduflex data stuff was wild','#007aff'));
+  convPriya.appendChild(makeBubble('left','yeah she knows too much lol they def gonna try silence her','#fff'));
+  convPriya.appendChild(makeBubble('right','idk what to do tbh. feel like we should do smth','#007aff'));
+  convPriya.appendChild(makeNote('&#128274; <strong>Note:</strong> Same casual style — worried about Prof. Menon — wants to do something'));
+  content.appendChild(convPriya);
+
+
+  // Bottom Done button
+  var bottom=document.createElement('div');
+  bottom.style.cssText='background:#f2f2f7;padding:10px 12px;border-top:1px solid #d1d1d6;flex-shrink:0';
+  var doneBtn=document.createElement('div');
+  doneBtn.style.cssText='background:#007aff;border-radius:12px;padding:12px;text-align:center;font-size:15px;color:#fff;cursor:pointer;font-family:-apple-system,sans-serif;font-weight:600';
+  doneBtn.textContent='Done — open the PC →';
+  doneBtn.onclick=function(){ov.remove();openLaptop();};
+  bottom.appendChild(doneBtn);
+  phone.appendChild(bottom);
+
+  nar('Read both chats carefully. Note his style. Then hit Done.','tap each conversation');
+}
+function showConvList(){
+  var cl=document.getElementById('convList');if(cl)cl.style.display='block';
+  var ca=document.getElementById('conv-arjun');if(ca)ca.style.display='none';
+  var cp=document.getElementById('conv-priya');if(cp)cp.style.display='none';
+  var pb=document.getElementById('phoneBack');if(pb)pb.style.display='none';
+  var pt=document.getElementById('phoneTitle');if(pt)pt.textContent='Messages';
+}
+function showConv(name){
+  var cl=document.getElementById('convList');if(cl)cl.style.display='none';
+  var ca=document.getElementById('conv-arjun');if(ca)ca.style.display='none';
+  var cp=document.getElementById('conv-priya');if(cp)cp.style.display='none';
+  var tgt=document.getElementById('conv-'+name);if(tgt)tgt.style.display='flex';
+  var pb=document.getElementById('phoneBack');if(pb)pb.style.display='block';
+  var pt=document.getElementById('phoneTitle');if(pt)pt.textContent=(name==='arjun'?'Arjun':'Priya');
+}
+
+function closeBoardPop(){var p=document.getElementById("boardPop");if(p)p.remove();}
+// NOTICEBOARD popup
+function showBoard(){
+  var d=document.createElement('div');d.className='popup-ov';d.id='boardPop';
+  d.innerHTML='<div class="popup-box">'
+    +'<button class="popup-close" onclick="closeBoardPop()">&#10005;</button>'
+    +'<div class="popup-title">CS DEPARTMENT &mdash; INTERNAL CONTACTS</div>'
+    +'<div style="font-size:11px;color:#444;line-height:2.2;font-family:Courier New,monospace">'
+    +'Dr. Rao (HOD) &mdash; rao.cs@univ.edu<br>'
+    +'Lab Admin &mdash; labadmin@univ.edu<br>'
+    +'IT Security (24hr) &mdash; itsec@univ.edu<br>'
+    +'<span style="background:rgba(255,159,10,.15);padding:2px 4px;border-radius:2px;color:#333"><strong>Forum Admin: Meera S.</strong><br>meera.cs@univ.edu</span><br>'
+    +'Grievance &mdash; grievance@univ.edu<br>'
+    +'</div>'
+    +'<div style="background:#1a1a2e;border-radius:6px;padding:10px 12px;margin-top:10px;font-family:Courier New,monospace;font-size:11px;color:rgba(255,215,0,.7)">'
+    +'<div style="font-size:9px;color:rgba(255,215,0,.4);margin-bottom:4px;letter-spacing:1px">EMERGENCY ACCESS RESET PIN</div>'
+    +'<div style="font-size:22px;letter-spacing:8px;font-weight:700;color:#ffd700">3847</div>'
+    +'<div style="font-size:9px;color:rgba(255,255,255,.2);margin-top:4px">Building override &mdash; CS Block B</div>'
+    +'</div>'
+    +'<button onclick="closeBoardPop()" style="display:block;width:100%;padding:9px;background:#0a84ff;color:#fff;border:none;border-radius:6px;font-size:13px;cursor:pointer;font-family:Arial,sans-serif;margin-top:14px">Got it</button>'
+    +'</div>';
+  document.body.appendChild(d);
+}
+
+// LAPTOP
+function openLaptop(){
+  var lp=document.getElementById('lp');
+  lp.style.cssText='position:fixed;inset:42px 0 56px;z-index:200;display:flex;flex-direction:column;background:#0c0c14';
+  if(!G.phoneRead){
+    nar('Read his texts on the phone first. You need to know his real writing style.','tap the phone');
+    lp.style.display='none';
+    return;
+  }
+  switchTab(G.currentTab);
+}
+function closeLaptop(){document.getElementById('lp').style.display='none';}
+function switchTab(i){
+  // Check locks
+  if(i===1&&G.tells.length<3){nar('Find all 3 tells in the forum post first.','keep reading');return;}
+  if(i===2&&!G.scanDone){nar('Run the AI scanner first.','Scanner tab');return;}
+  G.currentTab=i;
+  for(var j=0;j<3;j++){
+    var t=document.getElementById('t'+j);
+    if(t&&!t.classList.contains('locked')) t.className='lp-tab'+(j===i?' a':'');
+  }
+  var body=document.getElementById('lpBody');
+  if(!body) return;
+  if(i===0) tabForum(body);
+  else if(i===1) tabScanner(body);
+  else tabEmail(body);
+}
+
+// TELLS DATA
+var TELLS_DATA = [
+  {
+    id:'t_formal',
+    feedback:"Siddharth never uses formal language. He writes tbh, idk, sus af. The post uses perfect formal sentences with punctuation — a completely different register.",
+    hints:[
+      'Compare how he ends his texts vs how the post ends sentences.',
+      'He uses abbreviations constantly. Count the abbreviations in the forum post.',
+      'Look at the phrase "lacks academic rigour" — would he ever write like that?'
+    ]
+  },
+  {
+    id:'t_eduflex',
+    feedback:'His exact words to Arjun: "feels super sus af." He turned down their job offer. The post says the Eduflex partnership was "the correct decision." Complete reversal.',
+    hints:[
+      'He called Eduflex something specific in his texts. What was it?',
+      'He refused their job offer. The post supports them. One of these cannot be true.',
+      'Find the sentence about Eduflex in the post. Compare to his texts about them.'
+    ]
+  },
+  {
+    id:'t_menon',
+    feedback:'He told Priya "she was onto something real" and said he was "genuinely scared." The post calls her research alarmist conspiracy theories — the exact opposite of what he believes.',
+    hints:[
+      'What did he say about Prof. Menon to Priya? Check the phone again.',
+      'The post uses the word "alarmist" about her work. What did Siddharth call it?',
+      'He said he was scared about the research findings. The post dismisses them. Contradiction.'
+    ]
+  }
+];
+
+function tabForum(body){
+  var allFound = G.tells.length >= 3;
+
+  // 6 underlined phrases: 3 real tells (correct:true) + 3 decoys (correct:false)
+  var PHRASES = [
+    {id:'p1', correct:true,
+     label:'lack academic rigour and are based on misinterpretations of standard industry practice',
+     why:'Siddharth never uses formal academic language. His texts: "feels sus af", "idk man". This phrase reads like a university press release, not a 3rd-year who says "lol" in every message.'},
+    {id:'p2', correct:false,
+     label:'I have been following this discussion and feel compelled to share my perspective',
+     why:'Sounds formal, but an opening sentence can be written formally. The real tells are in the opinions expressed, not just the formality of this intro.'},
+    {id:'p3', correct:true,
+     label:'partnering with Eduflex was the correct decision for the university',
+     why:'He called Eduflex "sus af" and turned down their job offer. He would never call partnering with them "the correct decision." This is the opposite of everything he said.'},
+    {id:'p4', correct:false,
+     label:'I would encourage students to read the actual terms of service before forming judgments',
+     why:'Sounds suspicious, but giving advice about reading ToS is neutral. The real problem is the opinion about Eduflex itself, not this suggestion.'},
+    {id:'p5', correct:true,
+     label:'the research she was conducting was unnecessarily alarmist and has caused undue panic',
+     why:'He told Priya he was "genuinely scared" about the research findings and said Prof. Menon was "onto something real." This post calls the same research alarmist panic — exact opposite.'},
+    {id:'p6', correct:false,
+     label:'I hope we can move forward constructively rather than spreading unfounded theories',
+     why:'This sounds like it could be Siddharth trying to sound mature, and it does not directly contradict anything specific in his texts. Not a reliable tell.'}
+  ];
+
+  var selected = G.phraseSelected || [];
+  var submitted = G.phraseSubmitted || false;
+
+  var html = '<div style="margin-bottom:10px">'
+    +'<div class="tells-bar'+(allFound?' done':'')+'">Tells found: <strong>'+G.tells.length+'/3</strong> '+(allFound?'✓ all found — open AI Scanner':'')+'</div>'
+    +'</div>'
+    +'<div style="background:rgba(10,132,255,.06);border:1px solid rgba(10,132,255,.15);border-radius:8px;padding:10px 12px;margin-bottom:12px;font-size:11px;color:rgba(100,160,255,.85);font-family:Arial,sans-serif;line-height:1.65">'
+    +'&#128269; <strong>Select all phrases that do NOT sound like Siddharth.</strong> Based on his real texts. Pick the wrong ones, then hit Submit.<br>'
+    +'<span style="font-size:10px;color:rgba(255,159,10,.7)">Wrong selection = −30 seconds. You need to find 3.</span>'
+    +'</div>'
+    +'<div class="forum-wrap">'
+    +'<div class="forum-header"><div class="forum-avatar">S</div><div><div class="forum-user">siddharth_r — CS Year 3</div><div class="forum-time">Posted 1hr ago · 247 views · 12 comments</div></div></div>'
+    +'<div class="forum-body" style="line-height:2.2">'
+    +'<p><strong>Re: Prof. Menon Research &amp; Eduflex Partnership</strong></p>'
+    +'<p>';
+
+  // Build the post with clickable underlined phrases inline
+  var postParts = [
+    {type:'text', t:'I have been following this discussion and feel compelled to share my perspective as a third-year CS student who has reviewed the research in question. The concerns being raised about the Eduflex data collection framework '},
+    {type:'phrase', id:'p1'},
+    {type:'text', t:'. '},
+    {type:'phrase', id:'p2'},
+    {type:'text', t:'.</p><p>Furthermore, '},
+    {type:'phrase', id:'p3'},
+    {type:'text', t:'. The platform provides genuine value and the data handling is entirely appropriate. '},
+    {type:'phrase', id:'p4'},
+    {type:'text', t:'.</p><p>I understand that Prof. Menon sudden absence has caused concern, but '},
+    {type:'phrase', id:'p5'},
+    {type:'text', t:'. '},
+    {type:'phrase', id:'p6'},
+    {type:'text', t:'.</p><p style="font-size:10px;color:#888">— siddharth_r</p>'}
+  ];
+
+  postParts.forEach(function(part){
+    if(part.type==='text'){
+      html += part.t;
+    } else {
+      var ph = PHRASES.find(function(p){return p.id===part.id;});
+      var isSel = selected.indexOf(part.id)>=0;
+      var style = '';
+      if(submitted){
+        if(ph.correct && isSel) style='background:rgba(48,209,88,.15);border-bottom:2px solid rgba(48,209,88,.7);color:#1a5c2a;cursor:default;border-radius:2px;padding:1px 3px';
+        else if(ph.correct && !isSel) style='background:rgba(255,59,48,.08);border-bottom:2px solid rgba(255,59,48,.5);color:#7a1a1a;cursor:default;border-radius:2px;padding:1px 3px';
+        else if(!ph.correct && isSel) style='background:rgba(255,59,48,.08);border-bottom:2px solid rgba(255,59,48,.4);color:#7a1a1a;cursor:default;text-decoration:line-through;border-radius:2px;padding:1px 3px';
+        else style='border-bottom:2px dashed rgba(200,200,200,.5);padding:1px 3px;cursor:default;color:#888';
+      } else {
+        if(isSel) style='background:rgba(255,59,48,.15);border-bottom:2px solid rgba(255,59,48,.7);color:#7a1a1a;cursor:pointer;border-radius:2px;padding:1px 3px';
+        else style='border-bottom:2px dashed rgba(100,100,180,.5);cursor:pointer;padding:1px 3px;color:#1a1a3a;background:rgba(100,100,255,.04);border-radius:2px';
+      }
+      html += '<span class="sel-phrase" data-id="'+part.id+'" style="'+style+'">'+ph.label+'</span>';
+    }
+  });
+
+  html += '</div></div>';
+
+  if(!submitted){
+    html += '<div style="margin-top:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">'
+      +'<div style="font-size:11px;color:rgba(255,255,255,.4);font-family:Courier New,monospace;flex:1">Selected: <span id="selCount">'+selected.length+'</span> phrases</div>'
+      +'<button id="submitTells" onclick="submitTells()" style="background:rgba(255,59,48,.15);border:1px solid rgba(255,59,48,.3);border-radius:8px;padding:10px 22px;font-size:12px;color:rgba(255,80,60,.9);cursor:pointer;font-family:Courier New,monospace;letter-spacing:1px'+(selected.length<2?';opacity:.5':'')+'">Submit selection →</button>'
+      +'</div>';
+  } else {
+    // Show results
+    PHRASES.filter(function(p){return p.correct;}).forEach(function(p){
+      var wasSel = selected.indexOf(p.id)>=0;
+      html += '<div style="background:'+(wasSel?'rgba(48,209,88,.08)':'rgba(255,59,48,.06)')+';border:1px solid '+(wasSel?'rgba(48,209,88,.2)':'rgba(255,59,48,.2)')+';border-radius:8px;padding:10px 12px;margin-top:8px;font-size:11px;font-family:Arial,sans-serif;line-height:1.65">'
+        +'<div style="font-weight:700;color:'+(wasSel?'rgba(48,209,88,.9)':'rgba(255,59,48,.8)')+';margin-bottom:4px">'+(wasSel?'✓ Correctly identified:':'✗ Missed:')+'</div>'
+        +'<div style="font-style:italic;color:#555;margin-bottom:6px">"'+p.label+'"</div>'
+        +'<div style="color:#333">'+p.why+'</div>'
+        +'</div>';
+    });
+    if(allFound){
+      html += '<div style="background:rgba(48,209,88,.08);border:1px solid rgba(48,209,88,.2);border-radius:8px;padding:12px;text-align:center;font-size:12px;color:rgba(48,209,88,.8);font-family:Courier New,monospace;margin-top:10px">✓ All 3 tells found — AI Scanner tab unlocked</div>';
+    }
+  }
+
+  body.innerHTML = html;
+
+  // Wire click handlers for phrase selection
+  if(!submitted){
+    body.querySelectorAll('.sel-phrase').forEach(function(el){
+      el.addEventListener('click', function(){
+        var id = el.getAttribute('data-id');
+        var idx = selected.indexOf(id);
+        if(idx>=0) selected.splice(idx,1);
+        else selected.push(id);
+        G.phraseSelected = selected;
+        tabForum(body); // re-render
+      });
+    });
+  }
+}
+
+function submitTells(){
+  var selected = G.phraseSelected || [];
+  if(selected.length < 2){ nar('Select at least 2 suspicious phrases first.','click the underlined text'); return; }
+  G.phraseSubmitted = true;
+
+  var CORRECT = ['p1','p3','p5'];
+  var correct = selected.filter(function(id){return CORRECT.indexOf(id)>=0;});
+  var wrong = selected.filter(function(id){return CORRECT.indexOf(id)<0;});
+  var missed = CORRECT.filter(function(id){return selected.indexOf(id)<0;});
+
+  // Penalise for wrong selections
+  if(wrong.length > 0){
+    penalise(wrong.length * 30);
+    nar('Wrong. -'+(wrong.length*30)+'s. The decoys looked suspicious but check his actual texts.','read carefully');
+  }
+
+  // Add correct ones to tells
+  CORRECT.forEach(function(id){
+    if(G.tells.indexOf(id)<0) G.tells.push(id);
+  });
+
+  if(G.tells.length >= 3){
+    G.ev = G.ev || {};
+    G.ev.video = false; // not video tab
+    // use tells as evidence
+    updateEv();
+    nar('All 3 tells identified. Open the AI Scanner tab.','Scanner tab');
+    setPhase('Run the scanner');
+    var t1=document.getElementById('t1');
+    if(t1){t1.className='lp-tab';t1.onclick=function(){switchTab(1);};}
+  } else {
+    nar((3-G.tells.length)+' more tells to find. Review the explanations below.','look again');
+    G.phraseSubmitted = false;
+    G.phraseSelected = [];
+  }
+
+  var body=document.getElementById('lpBody');
+  if(body) tabForum(body);
+}
+
+function foundTell(tid){
+  if(G.tells.indexOf(tid)>=0) return;
+  G.tells.push(tid);
+  updateEv();
+  var td = TELLS_DATA.find(function(t){return t.id===tid;});
+  if(td){
+    // Show feedback popup
+    var d=document.createElement('div');d.className='popup-ov';d.id='tellPop';
+    d.innerHTML='<div class="popup-box" style="border-left:4px solid rgba(255,59,48,.5)">'
+      +'<button class="popup-close" onclick="closeTellPop()">&#10005;</button>'
+      +'<div class="popup-title" style="color:rgba(255,59,48,.6)">TELL #'+G.tells.length+' FOUND</div>'
+      +'<div style="font-size:13px;color:#222;line-height:1.8;font-family:Georgia,serif;font-style:italic;margin-bottom:10px">'
+      +td.feedback+'</div>'
+      +(G.tells.length>=3
+        ?'<div style="background:rgba(48,209,88,.1);border:1px solid rgba(48,209,88,.3);border-radius:6px;padding:9px;text-align:center;font-size:11px;color:rgba(0,120,60,.9);font-family:Courier New,monospace">All 3 tells found &mdash; AI Scanner unlocked</div>'
+        :'<div style="font-size:11px;color:#888;font-family:Courier New,monospace">'+(3-G.tells.length)+' more to find</div>'
+      )
+      +'<button onclick="closeTellPop()" style="display:block;width:100%;padding:9px;background:#1a1a2e;color:#fff;border:none;border-radius:6px;font-size:12px;cursor:pointer;font-family:Courier New,monospace;margin-top:10px">Continue &rarr;</button>'
+      +'</div>';
+    document.body.appendChild(d);
+  }
+  // Re-render forum tab
+  var body=document.getElementById('lpBody');
+  if(body&&G.currentTab===0) tabForum(body);
+}
+function closeTellPop(){
+  var p=document.getElementById('tellPop');if(p)p.remove();
+  if(G.tells.length>=3){
+    nar('All 3 tells confirmed. <em>Open the AI Scanner tab.</em>','Scanner tab');
+    setPhase('Run the scanner');
+  }
+}
+
+// SCANNER TAB
+function tabScanner(body){
+  if(G.scanDone){
+    body.innerHTML=scanResultHTML();
+    return;
+  }
+  body.innerHTML='<div style="font-size:11px;color:rgba(255,255,255,.38);margin-bottom:12px;line-height:1.7;font-family:Arial,sans-serif">'
+    +'You have found the tells. Now prove it systematically. Run the forum post through the AI content scanner — it checks writing patterns against known human baselines.</div>'
+    +'<div class="scanner-wrap">'
+    +'<div class="scanner-header"><div class="scanner-dot"></div>TEXTFLAG AI CONTENT SCANNER v2.3</div>'
+    +'<div style="padding:12px 14px;background:#0a0f0a;border-bottom:1px solid rgba(0,255,80,.08)">'
+    +'<div style="font-size:10px;color:rgba(0,255,80,.4);font-family:Courier New,monospace;margin-bottom:6px">INPUT: forum_post_siddharth_r.txt (342 bytes)</div>'
+    +'<div style="font-size:11px;color:rgba(255,255,255,.5);font-family:Courier New,monospace;background:rgba(0,0,0,.4);padding:8px;border-radius:4px;line-height:1.7">"...lacks academic rigour and are based on misinterpretations of standard industry practice..."</div>'
+    +'</div>'
+    +'<button class="scanner-btn" id="scanBtn" onclick="runScan()">&#9654; RUN SCAN &mdash; ANALYSE TEXT</button>'
+    +'</div>';
+}
+function runScan(){
+  var btn=document.getElementById('scanBtn');
+  if(btn){btn.disabled=true;btn.textContent='Scanning...';}
+  var body=document.getElementById('lpBody');
+  // Build scan animation
+  var lines=[
+    {t:600,txt:'Tokenising input...',cls:''},
+    {t:1100,txt:'Loading style model: siddharth_r [3yr data]',cls:''},
+    {t:1700,txt:'Checking sentence rhythm variance...',cls:''},
+    {t:2200,txt:'&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608; 40%',cls:'',bar:40},
+    {t:2800,txt:'Keystroke timing signature analysis...',cls:''},
+    {t:3400,txt:'Comparing against known human baselines...',cls:''},
+    {t:3900,txt:'&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608; 78%',cls:'',bar:78},
+    {t:4400,txt:'Cross-referencing source data...',cls:''},
+    {t:5000,txt:'&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;&#9608; 100%',cls:'',bar:100},
+    {t:5600,txt:'ANALYSIS COMPLETE',cls:'bold'},
+    {t:6000,txt:'',cls:''},
+    {t:6200,txt:'Writing style match (siddharth_r): 23%',cls:'danger'},
+    {t:6600,txt:'AI-generated probability: 91%',cls:'danger'},
+    {t:7000,txt:'Sentence rhythm variance: 0.04 (human avg: 0.38+)',cls:'warn'},
+    {t:7400,txt:'Keystroke timing: SYNTHETIC (uniform 180ms intervals)',cls:'warn'},
+    {t:7800,txt:'Vocabulary register: FORMAL (subject baseline: CASUAL)',cls:'warn'},
+    {t:8200,txt:'',cls:''},
+    {t:8400,txt:'Source data used to mimic style:',cls:''},
+    {t:8700,txt:'  \u2192 47 academic submissions (3yr)',cls:''},
+    {t:9000,txt:'  \u2192 CampusAssist chat logs',cls:''},
+    {t:9300,txt:'  \u2192 Lab keystroke recordings',cls:''},
+    {t:9600,txt:'  \u2192 Eduflex Analytics server [IP: 192.168.47.33]',cls:'warn'},
+    {t:9900,txt:'',cls:''},
+    {t:10100,txt:'VERDICT: POST WAS NOT WRITTEN BY A HUMAN.',cls:'good bold'},
+  ];
+
+  // Build container
+  if(body){
+    body.innerHTML='<div class="scanner-wrap"><div class="scanner-header"><div class="scanner-dot"></div>TEXTFLAG AI CONTENT SCANNER v2.3 &mdash; SCANNING</div>'
+      +'<div class="scanner-body" id="scanOutput"></div>'
+      +'<div class="scan-bar"><div class="scan-fill" id="scanFill"></div></div></div>';
+  }
+  lines.forEach(function(l){
+    setTimeout(function(){
+      var out=document.getElementById('scanOutput');
+      if(!out) return;
+      if(l.txt==='') {out.innerHTML+='<br>';return;}
+      var d=document.createElement('div');
+      d.className='scan-line '+(l.cls||'');
+      d.innerHTML=l.txt;
+      out.appendChild(d);
+      setTimeout(function(){d.classList.add('on');},50);
+      out.scrollTop=out.scrollHeight;
+      if(l.bar){var f=document.getElementById('scanFill');if(f)f.style.width=l.bar+'%';}
+    },l.t);
+  });
+  setTimeout(function(){
+    G.scanDone=true;
+    updateEv();
+    // Unlock email tab
+    var t2=document.getElementById('t2');
+    if(t2){t2.className='lp-tab';t2.onclick=function(){switchTab(2);};}
+    nar('Scan complete. <em>91% AI-generated.</em> Open the Email tab — contact Meera.','Email Meera now');
+    setPhase('Email Meera');
+    var body2=document.getElementById('lpBody');
+    if(body2) setTimeout(function(){
+      body2.innerHTML=scanResultHTML()
+        +'<div onclick="switchTab(2)" style="display:block;margin-top:12px;background:rgba(255,59,48,.12);border:1px solid rgba(255,59,48,.3);border-radius:8px;padding:12px;text-align:center;font-size:12px;color:rgba(255,80,60,.85);cursor:pointer;font-family:Courier New,monospace;letter-spacing:1px">&#9993; Email Meera to take down the post &rarr;</div>';
+    },500);
+  },10500);
+}
+function scanResultHTML(){
+  return '<div class="scanner-wrap">'
+    +'<div class="scanner-header" style="background:rgba(48,209,88,.06)"><div class="scanner-dot" style="background:rgba(48,209,88,.7)"></div>SCAN COMPLETE</div>'
+    +'<div class="scanner-body">'
+    +'<div class="scan-line danger on">Writing style match: <strong>23%</strong></div>'
+    +'<div class="scan-line danger on">AI-generated probability: <strong>91%</strong></div>'
+    +'<div class="scan-line warn on">Keystroke timing: <strong>SYNTHETIC</strong></div>'
+    +'<div class="scan-line warn on">Rhythm variance: <strong>0.04</strong> (human: 0.38+)</div>'
+    +'<div class="scan-line on" style="margin-top:8px">Source: Eduflex Analytics [192.168.47.33]</div>'
+    +'<div class="scan-line good on" style="margin-top:8px"><strong>VERDICT: NOT WRITTEN BY A HUMAN</strong></div>'
+    +'</div></div>';
+}
+
+// EMAIL TAB
+function tabEmail(body){
+  if(G.emailSent){
+    body.innerHTML='<div style="font-size:11px;color:rgba(255,255,255,.38);margin-bottom:12px;font-family:Arial,sans-serif">Email sent. Waiting for Meera to respond...</div>'
+      +'<div class="reply-wrap on">'
+      +'<div class="reply-from">From: meera.cs@univ.edu &mdash; just now</div>'
+      +"<div class='reply-txt'>oh my god. logging in from home right now.<br><br>someone changed my admin password yesterday. i am so sorry sid.<br><br>posts are deleted. session revoked. who did this??</div>"
+      +'<div class="reply-action">\u2713 Post deleted by forum admin &mdash; door unlock code: check noticeboard</div>'
+      +'</div>'
+      +(G.emailSent?'<div onclick="tryDoor()" style="display:block;margin-top:12px;background:rgba(48,209,88,.1);border:1px solid rgba(48,209,88,.25);border-radius:8px;padding:12px;text-align:center;font-size:12px;color:rgba(48,209,88,.8);cursor:pointer;font-family:Courier New,monospace;letter-spacing:1px">Use the door override code &rarr;</div>':'');
+    return;
+  }
+  body.innerHTML='<div style="font-size:11px;color:rgba(255,255,255,.38);margin-bottom:10px;line-height:1.7;font-family:Arial,sans-serif">The forum admin account has been hijacked. Standard report system is compromised. Email Meera directly — she set up the forum and has a secondary admin override.</div>'
+    +'<div style="background:rgba(255,159,10,.06);border:1px solid rgba(255,159,10,.15);border-radius:6px;padding:8px 12px;font-size:11px;color:rgba(255,159,10,.7);font-family:Arial,sans-serif;margin-bottom:10px">'
+    +'&#128273; Find Meera email on the <strong>noticeboard</strong> in the room (Back to Room, then click the board on the right wall).'
+    +'</div>'
+    +'<div class="email-wrap">'
+    +'<div class="email-header">CS LAB COMPUTER &mdash; WEBMAIL</div>'
+    +'<div class="email-to"><div class="email-to-lbl">To:</div><div class="email-to-val">meera.cs@univ.edu</div></div>'
+    +'<div class="email-subject">Subject: URGENT &mdash; Fake post under my account &mdash; please delete</div>'
+    +'<div class="email-body-div">'
+    +'Hi Meera,<br><br>'
+    +'I did NOT write the forum post that went up tonight. I have proof — an AI scan shows 91% synthetic content with Eduflex server fingerprints. My account was compromised.<br><br>'
+    +'Someone changed the admin password so normal reporting is blocked. Please use your admin override to delete the post urgently — the newspaper screenshots it in minutes.<br><br>'
+    +'AI scan attached. This is real.<br><br>'
+    +'— Siddharth (Sam is here with me, can verify)'
+    +'</div>'
+    +'<button class="email-send" onclick="sendEmail()">Send &#9993;</button>'
+    +'</div>';
+}
+function sendEmail(){
+  G.emailSent=true;
+  updateEv();
+  var body=document.getElementById('lpBody');
+  if(body) tabEmail(body);
+  nar('Email sent. Meera is responding...','');
+  // Show reply after delay
+  setTimeout(function(){
+    nar('<em>Post deleted.</em> The door is now unlocked. Get out.','use the door');
+    setPhase('Escape now');
+    var body2=document.getElementById('lpBody');
+    if(body2&&G.currentTab===2) tabEmail(body2);
+    // Flash the door
+    var kp=document.getElementById('kpLight');
+    if(kp){kp.style.background='#30d158';kp.style.boxShadow='0 0 8px rgba(48,209,88,.6)';}
+    rdlg('rdSid','She did it. Sam... the posts are gone.',0,4000);
+    rdlg('rdSam','Now we need to get out of here.',4200,3000);
+  },2800);
+}
+
+function tryDoor(){
+  if(!G.emailSent){nar('The door is locked. Find the evidence first.','use the PC');return;}
+  document.getElementById('escOv').classList.add('on');
+}
+
+function epk(k){
+  if(k==='del'){if(G.escEntry.length)G.escEntry=G.escEntry.slice(0,-1);document.getElementById('eoErr').textContent='';}
+  else{if(G.escEntry.length>=4)return;G.escEntry+=k;if(G.escEntry.length===4)setTimeout(checkCode,80);}
+  renderDisp();
+}
+function renderDisp(){var d=document.getElementById('eoDisp');if(d)d.textContent=G.escEntry.padEnd(4,'_').split('').join(' ');}
+function checkCode(){
+  if(G.escEntry===G.escCode){
+    clearInterval(timerInt);
+    document.getElementById('escOv').classList.remove('on');
+    document.getElementById('lp').style.display='none';
+    triggerWin();
+  } else {
+    var err=document.getElementById('eoErr'),disp=document.getElementById('eoDisp');
+    if(err)err.textContent='Incorrect code';
+    if(disp)disp.style.color='#ff3b30';
+    setTimeout(function(){G.escEntry='';renderDisp();if(err)err.textContent='';if(disp)disp.style.color='#fff';},900);
+  }
+}
+
+function doGameOver(){
+  clearInterval(timerInt);
+  document.getElementById('lp').style.display='none';
+  show('gameOver');
+}
+
+function triggerWin(){
+  saveChapterProgress(3);
+  document.getElementById('hud').classList.remove('on');
+  document.getElementById('nar').classList.remove('on');
+  document.getElementById('lp').style.display='none';
+  show('winScene');
+  var beats=[[200,'ws0'],[1100,'ws1'],[2300,'ws2'],[3500,'ws3'],[4800,'ws4'],[5800,'ws5'],[7000,'ws6'],[8200,'ws7'],[9500,'ws8'],[10700,'ws9'],[12000,'ws10']];
+  beats.forEach(function(b,i){
+    setTimeout(function(){
+      if(i>0){var p=document.getElementById(beats[i-1][1]);if(p)p.classList.add('dim');}
+      var e=document.getElementById(b[1]);if(e)e.classList.add('on');
+    },b[0]);
+  });
+  setTimeout(function(){var b=document.getElementById('wsBtn');if(b)b.className='ws-btn on';},14000);
+}
+
+// ── PAUSE SYSTEM ──
+var _paused=false;
+function pauseGame(){
+  if(_paused)return;
+  _paused=true;
+  if(typeof timerInt!=='undefined'&&timerInt)clearInterval(timerInt);
+  if(typeof stopMusic==='function')stopMusic();
+  document.getElementById('pauseModal').classList.add('on');
+}
+function resumeGame(){
+  _paused=false;
+  document.getElementById('pauseModal').classList.remove('on');
+  if(typeof G!=='undefined'&&G.timerRunning&&G.timerSec>0){
+    if(typeof startMusic==='function')startMusic();
+    timerInt=setInterval(function(){
+      G.timerSec--;renderTimer();
+      if(G.timerSec<=0){clearInterval(timerInt);doGameOver();}
+    },1000);
+  }
+}
+function goHomeConfirm(){
+  document.getElementById('pauseModal').classList.remove('on');
+  document.getElementById('pauseModal2').style.display='flex';
+}
+function cancelHome(){
+  document.getElementById('pauseModal2').style.display='none';
+  document.getElementById('pauseModal').classList.add('on');
+}
+document.addEventListener('keydown',function(e){
+  if(e.key==='Escape'){_paused?resumeGame():pauseGame();}
+});
+
+// ── FIREBASE PROGRESS SAVING ──
+(function(){
+  var fbConfig={
+    apiKey:"AIzaSyBMCQ5LNbJKjaMp7KKk7_PXRIcC2d8JpTM",
+    authDomain:"after-the-click.firebaseapp.com",
+    projectId:"after-the-click",
+    storageBucket:"after-the-click.firebasestorage.app",
+    messagingSenderId:"729387240463",
+    appId:"1:729387240463:web:57a7fda5a73aef2bd0677a"
+  };
+  if(!firebase.apps.length) firebase.initializeApp(fbConfig);
+  window._fbAuth = firebase.auth();
+  window._fbDb  = firebase.firestore();
+})();
+
+function saveChapterProgress(chapterNum){
+  if(!window._fbAuth||!window._fbDb) return;
+  var user=window._fbAuth.currentUser;
+  if(!user){ console.log('Guest — progress not saved'); return; }
+  var update={};
+  update['progress.deadSignal.ch'+chapterNum]=true;
+  update['progress.deadSignal.lastCompleted']=chapterNum;
+  update['progress.deadSignal.updatedAt']=firebase.firestore.FieldValue.serverTimestamp();
+  window._fbDb.collection('users').doc(user.uid).update(update)
+    .then(function(){ showProgressSavedToast('Chapter '+chapterNum+' progress saved!'); })
+    .catch(function(e){ console.warn('Progress save failed:',e); });
+}
+
+function showProgressSavedToast(msg){
+  var t=document.getElementById('progressToast');
+  if(!t){
+    t=document.createElement('div');t.id='progressToast';
+    t.style.cssText='position:fixed;bottom:72px;left:50%;transform:translateX(-50%) translateY(60px);'
+      +'background:#0d2a18;border:1px solid rgba(0,200,120,.35);border-radius:8px;'
+      +'padding:10px 20px;font-size:11px;color:rgba(0,220,140,.9);font-family:Courier New,monospace;'
+      +'letter-spacing:1px;z-index:10000;transition:transform .35s cubic-bezier(.34,1.56,.64,1);'
+      +'white-space:nowrap;box-shadow:0 8px 30px rgba(0,0,0,.6);pointer-events:none';
+    document.body.appendChild(t);
+  }
+  t.textContent='✓  '+msg;
+  t.style.transform='translateX(-50%) translateY(0)';
+  setTimeout(function(){t.style.transform='translateX(-50%) translateY(60px)';},3000);
+}
+</script>
+
+<!-- PAUSE MODAL -->
+<div id="pauseModal">
+  <div class="pm-box">
+    <div class="pm-title">Game paused</div>
+    <div class="pm-big">&#9646;&#9646;</div>
+    <button class="pm-btn pm-continue" onclick="resumeGame()">&#9654; Continue</button>
+    <button class="pm-btn pm-home" onclick="goHomeConfirm()">&#8962; Return to Home</button>
+    <div class="pm-sub">Your progress in this chapter<br>will not be saved if you leave.</div>
+  </div>
+</div>
+<div id="pauseModal2" style="position:fixed;inset:0;z-index:10000;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.88);backdrop-filter:blur(10px)">
+  <div class="pm-box">
+    <div class="pm-title">Are you sure?</div>
+    <div style="font-size:22px;color:#fff;margin-bottom:14px">Return to Home?</div>
+    <div style="font-size:12px;color:rgba(255,255,255,.45);font-family:Georgia,serif;font-style:italic;margin-bottom:22px;line-height:1.7">Your progress in this chapter will be lost. You can replay anytime from the platform.</div>
+    <button class="pm-btn pm-home" onclick="window.location.href='index.html'">Yes, go home</button>
+    <button class="pm-btn pm-continue" onclick="cancelHome()">No, keep playing</button>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AFTER THE CLICK — Cyber Awareness Platform</title>
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=DM+Mono:wght@300;400;500&family=Newsreader:ital,wght@0,300;0,400;1,300&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --ink:#f0ece4;--dim:rgba(240,236,228,.45);--faint:rgba(240,236,228,.15);
+  --amber:#ff9f0a;--red:#ff3b30;--green:#30d158;--blue:#0a84ff;
+  --bg:#050508;--bg2:#0a0a0e;--bg3:#0f0f18;
+  --card:#13131c;--border:rgba(255,255,255,.07);
+}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:'DM Mono',monospace}
+
+/* ── NOISE LAYER ── */
+body::before{
+  content:'';position:fixed;inset:0;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.03'/%3E%3C/svg%3E");
+  pointer-events:none;z-index:9999;opacity:.6;
+}
+
+/* ── SCREENS ── */
+.scr{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}
+.scr.on{display:flex}
+
+/* ── WELCOME ── */
+#welcome{background:var(--bg)}
+.wl-bg{position:absolute;inset:0;
+  background:radial-gradient(ellipse at 30% 20%,rgba(255,159,10,.05) 0,transparent 55%),
+             radial-gradient(ellipse at 75% 80%,rgba(10,132,255,.04) 0,transparent 50%),
+             radial-gradient(ellipse at 50% 50%,rgba(20,20,40,.8) 0,var(--bg) 70%)}
+.wl-grid{position:absolute;inset:0;
+  background-image:linear-gradient(rgba(255,255,255,.015) 1px,transparent 1px),
+                   linear-gradient(90deg,rgba(255,255,255,.015) 1px,transparent 1px);
+  background-size:48px 48px}
+.wl-content{position:relative;z-index:2;text-align:center;display:flex;flex-direction:column;align-items:center;gap:0}
+.wl-eyebrow{font-size:10px;letter-spacing:5px;color:rgba(255,255,255,.2);text-transform:uppercase;margin-bottom:24px}
+.wl-title{font-family:'Special Elite',serif;font-size:clamp(52px,8vw,96px);color:#fff;letter-spacing:-3px;line-height:.9;margin-bottom:8px;
+  text-shadow:0 0 80px rgba(255,255,255,.08)}
+.wl-sub{font-size:11px;color:rgba(255,159,10,.6);letter-spacing:4px;font-style:italic;margin-bottom:60px;font-family:'Newsreader',serif}
+.wl-btns{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.wl-btn{
+  padding:13px 32px;font-size:11px;letter-spacing:3px;text-transform:uppercase;cursor:pointer;
+  font-family:'DM Mono',monospace;transition:all .25s;border-radius:2px;
+}
+.wl-btn.primary{
+  background:var(--ink);color:#000;border:1px solid var(--ink);font-weight:500;
+}
+.wl-btn.primary:hover{background:#fff;box-shadow:0 0 30px rgba(240,236,228,.2)}
+.wl-btn.secondary{
+  background:transparent;color:var(--dim);border:1px solid rgba(255,255,255,.15);
+}
+.wl-btn.secondary:hover{border-color:rgba(255,255,255,.4);color:var(--ink)}
+.wl-btn.ghost{
+  background:transparent;color:rgba(255,255,255,.25);border:1px solid rgba(255,255,255,.06);
+  font-size:10px;letter-spacing:2px;
+}
+.wl-btn.ghost:hover{color:rgba(255,255,255,.5);border-color:rgba(255,255,255,.14)}
+.wl-scanline{position:absolute;bottom:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,159,10,.3),transparent);animation:scan 6s ease infinite}
+@keyframes scan{0%,100%{transform:translateY(0);opacity:0}20%{opacity:1}50%{transform:translateY(-100vh);opacity:.4}80%{opacity:0}}
+.wl-corner{position:absolute;font-size:9px;color:rgba(255,255,255,.12);font-family:'DM Mono',monospace;letter-spacing:1px}
+.wl-corner.tl{top:20px;left:24px}
+.wl-corner.tr{top:20px;right:24px;text-align:right}
+.wl-corner.bl{bottom:20px;left:24px}
+.wl-corner.br{bottom:20px;right:24px;text-align:right}
+
+/* ── AUTH SCREENS ── */
+#createAcc,#loginAcc{background:var(--bg)}
+.auth-bg{position:absolute;inset:0;
+  background:radial-gradient(ellipse at 50% 0%,rgba(255,159,10,.04) 0,transparent 60%)}
+.auth-box{
+  position:relative;z-index:2;width:100%;max-width:380px;padding:0 20px;
+  display:flex;flex-direction:column;gap:0;
+}
+.auth-back{
+  align-self:flex-start;font-size:11px;color:rgba(255,255,255,.28);cursor:pointer;
+  font-family:'DM Mono',monospace;letter-spacing:1px;border:none;background:none;
+  margin-bottom:40px;display:flex;align-items:center;gap:6px;transition:color .2s;
+}
+.auth-back:hover{color:rgba(255,255,255,.6)}
+.auth-title{font-family:'Special Elite',serif;font-size:32px;color:#fff;margin-bottom:5px;letter-spacing:-1px}
+.auth-sub{font-size:10px;color:rgba(255,255,255,.22);letter-spacing:1px;margin-bottom:36px}
+.auth-field{margin-bottom:14px}
+.auth-label{font-size:9px;color:rgba(255,255,255,.3);letter-spacing:2px;text-transform:uppercase;display:block;margin-bottom:6px}
+.auth-input{
+  width:100%;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);
+  border-radius:3px;padding:12px 14px;font-size:13px;color:var(--ink);
+  font-family:'DM Mono',monospace;outline:none;transition:border-color .2s;
+}
+.auth-input:focus{border-color:rgba(255,159,10,.4);background:rgba(255,255,255,.06)}
+.auth-input::placeholder{color:rgba(255,255,255,.18)}
+.auth-err{font-size:10px;color:rgba(255,80,60,.7);min-height:16px;margin-top:8px;font-family:'DM Mono',monospace}
+.auth-submit{
+  margin-top:10px;width:100%;padding:13px;background:var(--ink);color:#000;
+  border:none;border-radius:3px;font-size:11px;letter-spacing:3px;text-transform:uppercase;
+  cursor:pointer;font-family:'DM Mono',monospace;font-weight:500;transition:all .2s;
+}
+.auth-submit:hover{background:#fff;box-shadow:0 0 24px rgba(240,236,228,.15)}
+.auth-divider{text-align:center;font-size:10px;color:rgba(255,255,255,.15);margin:20px 0;letter-spacing:1px;position:relative}
+.auth-divider::before{content:'';position:absolute;left:0;top:50%;width:38%;height:1px;background:rgba(255,255,255,.06)}
+.auth-divider::after{content:'';position:absolute;right:0;top:50%;width:38%;height:1px;background:rgba(255,255,255,.06)}
+.auth-switch{text-align:center;font-size:10px;color:rgba(255,255,255,.22);cursor:pointer;letter-spacing:1px}
+.auth-switch span{color:rgba(255,159,10,.7);text-decoration:underline;cursor:pointer}
+.auth-switch span:hover{color:var(--amber)}
+
+/* ── GUEST WARNING MODAL ── */
+#guestWarn{background:rgba(0,0,0,.88);backdrop-filter:blur(16px)}
+.gw-box{
+  max-width:420px;width:90%;background:var(--card);
+  border:1px solid rgba(255,80,60,.2);border-radius:4px;padding:36px 32px;text-align:center;
+  position:relative;z-index:2;
+}
+.gw-icon{font-size:28px;margin-bottom:16px;opacity:.7}
+.gw-title{font-family:'Special Elite',serif;font-size:22px;color:#fff;margin-bottom:10px}
+.gw-body{font-size:12px;color:rgba(255,255,255,.45);line-height:1.85;margin-bottom:28px;font-family:'Newsreader',serif;font-style:italic}
+.gw-body strong{color:rgba(255,80,60,.75);font-style:normal;font-family:'DM Mono',monospace;font-size:11px}
+.gw-btns{display:flex;gap:10px}
+.gw-btn{flex:1;padding:11px;font-size:10px;letter-spacing:2px;text-transform:uppercase;cursor:pointer;border-radius:3px;font-family:'DM Mono',monospace;transition:all .2s;border:1px solid}
+.gw-btn.cancel{background:transparent;color:rgba(255,255,255,.3);border-color:rgba(255,255,255,.1)}
+.gw-btn.cancel:hover{color:rgba(255,255,255,.6)}
+.gw-btn.go{background:rgba(255,80,60,.12);color:rgba(255,80,60,.85);border-color:rgba(255,80,60,.3)}
+.gw-btn.go:hover{background:rgba(255,80,60,.22);color:#fff}
+
+/* ── HUB / CRIME INVESTIGATION ── */
+#hub{background:var(--bg);align-items:stretch;justify-content:flex-start;flex-direction:column}
+.hub-topbar{
+  flex-shrink:0;height:52px;background:rgba(0,0,0,.7);
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;padding:0 24px;
+  backdrop-filter:blur(12px);position:relative;z-index:10;
+}
+.hub-logo{font-family:'Special Elite',serif;font-size:16px;color:#fff;letter-spacing:-1px}
+.hub-logo span{color:rgba(255,159,10,.6)}
+.hub-user{font-size:10px;color:rgba(255,255,255,.3);letter-spacing:1px;display:flex;align-items:center;gap:10px}
+.hub-badge{
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);
+  border-radius:2px;padding:4px 10px;font-size:9px;letter-spacing:1px;
+}
+.hub-badge.guest{color:rgba(255,159,10,.5);border-color:rgba(255,159,10,.18);background:rgba(255,159,10,.05)}
+.hub-signout{font-size:9px;color:rgba(255,255,255,.2);cursor:pointer;border:1px solid rgba(255,255,255,.07);padding:3px 9px;border-radius:2px;letter-spacing:1px;transition:all .15s}
+.hub-signout:hover{color:rgba(255,255,255,.5);border-color:rgba(255,255,255,.18)}
+.hub-tabs{
+  flex-shrink:0;height:40px;background:rgba(0,0,0,.4);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;padding:0 24px;gap:0;overflow-x:auto;
+}
+.hub-tab{
+  padding:0 18px;height:100%;display:flex;align-items:center;font-size:10px;
+  letter-spacing:2px;color:rgba(255,255,255,.25);cursor:pointer;border-bottom:2px solid transparent;
+  transition:all .2s;white-space:nowrap;text-transform:uppercase;
+}
+.hub-tab.a{color:var(--ink);border-bottom-color:rgba(255,159,10,.6)}
+.hub-tab:hover:not(.a){color:rgba(255,255,255,.5)}
+.hub-body{flex:1;overflow-y:auto;overflow-x:hidden;position:relative}
+.hub-body::-webkit-scrollbar{width:3px}
+.hub-body::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1)}
+
+/* ── CATEGORY PAGE ── */
+.cat-page{display:none;padding:32px 24px;max-width:1100px;margin:0 auto;width:100%}
+.cat-page.on{display:block}
+.cat-header{margin-bottom:32px}
+.cat-eyebrow{font-size:9px;color:rgba(255,255,255,.2);letter-spacing:3px;text-transform:uppercase;margin-bottom:8px}
+.cat-title{font-family:'Special Elite',serif;font-size:36px;color:#fff;letter-spacing:-1px}
+.cat-desc{font-size:12px;color:rgba(255,255,255,.35);margin-top:6px;line-height:1.7;font-family:'Newsreader',serif;font-style:italic;max-width:500px}
+.games-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
+
+/* ── GAME CARD ── */
+.game-card{
+  background:var(--card);border:1px solid rgba(255,255,255,.07);border-radius:6px;
+  overflow:hidden;cursor:pointer;transition:all .25s;position:relative;
+}
+.game-card:hover{border-color:rgba(255,255,255,.18);transform:translateY(-2px);box-shadow:0 16px 48px rgba(0,0,0,.5)}
+.game-card:hover .gc-play{opacity:1;transform:scale(1)}
+.gc-banner{height:160px;background:linear-gradient(135deg,#050508,#0d0d18);position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.gc-banner-ds{
+  width:100%;height:100%;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(160deg,#050508 0%,#0d0d1a 40%,#12121e 70%,#1a1a28 100%);
+  position:relative;
+}
+.gc-banner-ds::before{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse at 30% 50%,rgba(255,159,10,.06),transparent 60%),
+             radial-gradient(ellipse at 80% 30%,rgba(10,132,255,.04),transparent 50%);
+}
+.gc-ds-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.02) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.02) 1px,transparent 1px);background-size:24px 24px}
+.gc-ds-title{font-family:'Special Elite',serif;font-size:28px;color:#fff;letter-spacing:-1px;position:relative;z-index:2;text-shadow:0 0 40px rgba(255,255,255,.1)}
+.gc-ds-sub{font-size:9px;color:rgba(255,159,10,.5);letter-spacing:3px;margin-top:3px;font-family:'DM Mono',monospace;position:relative;z-index:2}
+.gc-ds-scan{position:absolute;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,159,10,.4),transparent);animation:gcscan 3s ease infinite}
+@keyframes gcscan{0%{top:0;opacity:0}20%{opacity:1}80%{top:100%;opacity:.3}100%{opacity:0}}
+.gc-play{
+  position:absolute;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;
+  opacity:0;transition:all .2s;transform:scale(1.05);backdrop-filter:blur(2px);
+}
+.gc-play-btn{
+  background:var(--ink);color:#000;border:none;border-radius:2px;padding:12px 28px;
+  font-size:11px;letter-spacing:3px;text-transform:uppercase;cursor:pointer;font-family:'DM Mono',monospace;font-weight:500;
+}
+.gc-body{padding:14px 16px}
+.gc-genre{font-size:8px;color:rgba(255,159,10,.5);letter-spacing:2px;text-transform:uppercase;margin-bottom:5px}
+.gc-name{font-size:15px;color:#fff;font-family:'Special Elite',serif;margin-bottom:4px}
+.gc-meta{font-size:10px;color:rgba(255,255,255,.25);line-height:1.6}
+.gc-tags{display:flex;gap:5px;margin-top:8px;flex-wrap:wrap}
+.gc-tag{font-size:8px;color:rgba(255,255,255,.28);border:1px solid rgba(255,255,255,.08);padding:2px 7px;border-radius:2px;letter-spacing:1px}
+
+/* ── COMING SOON CARD ── */
+.game-card.soon{opacity:.45;cursor:default;pointer-events:none}
+.game-card.soon:hover{transform:none;border-color:rgba(255,255,255,.07)}
+.gc-soon{position:absolute;top:12px;right:12px;font-size:8px;color:rgba(255,255,255,.3);border:1px solid rgba(255,255,255,.12);padding:2px 8px;border-radius:2px;letter-spacing:2px;text-transform:uppercase;background:rgba(0,0,0,.5);backdrop-filter:blur(4px)}
+
+/* ── CATEGORY SELECT ── */
+#catSelect{background:var(--bg)}
+.cs-bg{position:absolute;inset:0;
+  background:radial-gradient(ellipse at 20% 60%,rgba(255,159,10,.04) 0,transparent 55%),
+             radial-gradient(ellipse at 80% 20%,rgba(10,132,255,.03) 0,transparent 50%)}
+.cs-grid{position:absolute;inset:0;
+  background-image:linear-gradient(rgba(255,255,255,.012) 1px,transparent 1px),
+                   linear-gradient(90deg,rgba(255,255,255,.012) 1px,transparent 1px);
+  background-size:48px 48px}
+.cs-content{position:relative;z-index:2;width:100%;max-width:900px;padding:0 24px}
+.cs-topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:56px}
+.cs-logo{font-family:'Special Elite',serif;font-size:20px;color:#fff;letter-spacing:-1px}
+.cs-logo span{color:rgba(255,159,10,.6)}
+.cs-userrow{font-size:10px;color:rgba(255,255,255,.25);display:flex;align-items:center;gap:10px}
+.cs-ubadge{border:1px solid rgba(255,255,255,.1);padding:3px 9px;border-radius:2px;letter-spacing:1px;font-size:9px}
+.cs-ubadge.guest{color:rgba(255,159,10,.5);border-color:rgba(255,159,10,.18)}
+.cs-signout{cursor:pointer;color:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.07);padding:3px 9px;border-radius:2px;font-size:9px;letter-spacing:1px;transition:all .15s}
+.cs-signout:hover{color:rgba(255,255,255,.5)}
+.cs-eyebrow{font-size:9px;color:rgba(255,255,255,.2);letter-spacing:4px;text-transform:uppercase;margin-bottom:10px}
+.cs-title{font-family:'Special Elite',serif;font-size:clamp(36px,5vw,56px);color:#fff;letter-spacing:-2px;margin-bottom:6px}
+.cs-sub{font-size:11px;color:rgba(255,255,255,.3);font-family:'Newsreader',serif;font-style:italic;margin-bottom:44px;letter-spacing:.5px}
+.cs-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.cs-card{
+  background:var(--card);border:1px solid rgba(255,255,255,.07);border-radius:6px;
+  overflow:hidden;cursor:pointer;transition:all .25s;position:relative;
+  display:flex;flex-direction:column;
+}
+.cs-card:hover{border-color:rgba(255,255,255,.2);transform:translateY(-3px);box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.cs-card.soon{opacity:.4;cursor:default;pointer-events:none}
+.cs-card-banner{height:120px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
+.cs-card-banner.crime{background:linear-gradient(135deg,#05050d,#0d0d1a,#14141e)}
+.cs-card-banner.crime::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 30% 50%,rgba(255,59,48,.07),transparent 60%),radial-gradient(ellipse at 80% 30%,rgba(255,159,10,.05),transparent 50%)}
+.cs-card-icon{font-size:36px;position:relative;z-index:2;opacity:.85}
+.cs-card-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.02) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.02) 1px,transparent 1px);background-size:20px 20px}
+.cs-card-scan{position:absolute;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,100,80,.4),transparent);animation:gcscan 4s ease infinite}
+.cs-card-soon-tag{position:absolute;top:10px;right:10px;font-size:8px;color:rgba(255,255,255,.3);border:1px solid rgba(255,255,255,.1);padding:2px 7px;border-radius:2px;letter-spacing:2px;background:rgba(0,0,0,.5)}
+.cs-card-body{padding:16px 18px;flex:1}
+.cs-card-genre{font-size:8px;color:rgba(255,159,10,.5);letter-spacing:2px;text-transform:uppercase;margin-bottom:6px}
+.cs-card-name{font-size:16px;color:#fff;font-family:'Special Elite',serif;margin-bottom:5px;letter-spacing:-.5px}
+.cs-card-desc{font-size:11px;color:rgba(255,255,255,.35);line-height:1.7;font-family:'Newsreader',serif;font-style:italic}
+.cs-card-count{margin-top:10px;font-size:9px;color:rgba(255,255,255,.2);letter-spacing:1px;font-family:'DM Mono',monospace}
+
+/* ── TOAST ── */
+#toast{
+  position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);
+  background:var(--card);border:1px solid var(--border);border-radius:4px;
+  padding:12px 20px;font-size:11px;color:var(--dim);font-family:'DM Mono',monospace;
+  letter-spacing:1px;z-index:10000;transition:transform .35s cubic-bezier(.34,1.56,.64,1);
+  white-space:nowrap;box-shadow:0 12px 40px rgba(0,0,0,.6);
+}
+#toast.show{transform:translateX(-50%) translateY(0)}
+
+/* ── TRANSITIONS ── */
+.scr{transition:opacity .35s}
+.scr:not(.on){opacity:0;pointer-events:none}
+.scr.on{opacity:1}
+</style>
+  <!-- Firebase CDN -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+</head>
+<body>
+
+<!-- ══════ WELCOME ══════ -->
+<div class="scr on" id="welcome">
+  <div class="wl-bg"></div>
+  <div class="wl-grid"></div>
+  <div class="wl-scanline"></div>
+  <div class="wl-corner tl">CYBER AWARENESS PLATFORM</div>
+  <div class="wl-corner tr">v1.0.0 &middot; 2024</div>
+  <div class="wl-corner bl">SECURE CONNECTION</div>
+  <div class="wl-corner br" id="wlClock"></div>
+  <div class="wl-content">
+    <div class="wl-eyebrow">Cyber Awareness Platform</div>
+    <div class="wl-title">AFTER<br>THE CLICK</div>
+    <div class="wl-sub">learn. investigate. stay one step ahead.</div>
+    <div class="wl-btns">
+      <button class="wl-btn primary" onclick="showScr('createAcc')">Create Account</button>
+      <button class="wl-btn secondary" onclick="showScr('loginAcc')">Log In</button>
+      <button class="wl-btn ghost" onclick="showGuestWarn()">Play as Guest</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════ CREATE ACCOUNT ══════ -->
+<div class="scr" id="createAcc">
+  <div class="auth-bg"></div>
+  <div class="auth-box">
+    <button class="auth-back" onclick="showScr('welcome')">&#8592; Back</button>
+    <div class="auth-title">Create Account</div>
+    <div class="auth-sub">Your progress across all games will be saved locally.</div>
+    <div class="auth-field">
+      <label class="auth-label">Username</label>
+      <input class="auth-input" id="caUser" type="text" placeholder="choose a username" autocomplete="off" maxlength="20">
+    </div>
+    <div class="auth-field">
+      <label class="auth-label">Email</label>
+      <input class="auth-input" id="caEmail" type="email" placeholder="your email address" autocomplete="email">
+    </div>
+    <div class="auth-field">
+      <label class="auth-label">Password</label>
+      <input class="auth-input" id="caPw" type="password" placeholder="choose a password" autocomplete="new-password">
+    </div>
+    <div class="auth-field">
+      <label class="auth-label">Confirm Password</label>
+      <input class="auth-input" id="caPw2" type="password" placeholder="confirm password" autocomplete="new-password">
+    </div>
+    <div class="auth-err" id="caErr"></div>
+    <button class="auth-submit" onclick="doCreate()">Create Account</button>
+    <div class="auth-divider">or</div>
+    <div class="auth-switch">Already have an account? <span onclick="showScr('loginAcc')">Log in</span></div>
+  </div>
+</div>
+
+<!-- ══════ LOG IN ══════ -->
+<div class="scr" id="loginAcc">
+  <div class="auth-bg"></div>
+  <div class="auth-box">
+    <button class="auth-back" onclick="showScr('welcome')">&#8592; Back</button>
+    <div class="auth-title">Log In</div>
+    <div class="auth-sub">Your saved progress across all games will be restored.</div>
+    <div class="auth-field">
+      <label class="auth-label">Username</label>
+      <input class="auth-input" id="liUser" type="text" placeholder="enter username" autocomplete="off">
+    </div>
+    <div class="auth-field">
+      <label class="auth-label">Password</label>
+      <input class="auth-input" id="liPw" type="password" placeholder="enter password">
+    </div>
+    <div class="auth-err" id="liErr"></div>
+    <div style="text-align:right;margin-top:-4px;margin-bottom:2px">
+      <span onclick="showForgot()" style="font-size:9px;color:rgba(255,159,10,.45);cursor:pointer;letter-spacing:1px;font-family:'DM Mono',monospace;transition:color .2s" onmouseover="this.style.color='rgba(255,159,10,.8)'" onmouseout="this.style.color='rgba(255,159,10,.45)'">Forgot password?</span>
+    </div>
+    <button class="auth-submit" onclick="doLogin()">Log In</button>
+    <div style="text-align:center;margin-top:12px">
+      <span onclick="showForgotPw()" style="font-size:10px;color:rgba(255,255,255,.22);cursor:pointer;letter-spacing:1px;font-family:'DM Mono',monospace;border-bottom:1px solid rgba(255,255,255,.1);padding-bottom:1px;transition:color .2s" onmouseover="this.style.color='rgba(255,159,10,.6)'" onmouseout="this.style.color='rgba(255,255,255,.22)'">Forgot password?</span>
+    </div>
+    <div class="auth-divider">or</div>
+    <div class="auth-switch">New here? <span onclick="showScr('createAcc')">Create an account</span></div>
+  </div>
+</div>
+
+<!-- ══════ GUEST WARNING ══════ -->
+<div class="scr" id="guestWarn">
+  <div class="gw-box">
+    <div class="gw-icon">&#9888;&#65039;</div>
+    <div class="gw-title">Playing as Guest</div>
+    <div class="gw-body">
+      You are about to enter as a guest.<br><br>
+      <strong>Your progress will not be saved.</strong><br><br>
+      Once you close or exit the platform, all chapter completions, evidence collected, and investigation notes will be permanently lost. There is no way to restore guest sessions.
+    </div>
+    <div class="gw-btns">
+      <button class="gw-btn cancel" onclick="showScr('welcome')">&#8592; Go Back</button>
+      <button class="gw-btn go" onclick="enterHub('guest')">Continue as Guest</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════ HUB ══════ -->
+<div class="scr" id="hub">
+  <div class="hub-topbar">
+    <div style="display:flex;align-items:center;gap:16px">
+      <button onclick="showScr('catSelect')" style="background:none;border:1px solid rgba(255,255,255,.1);color:rgba(255,255,255,.3);font-family:'DM Mono',monospace;font-size:9px;letter-spacing:2px;padding:4px 12px;border-radius:2px;cursor:pointer;transition:all .2s;text-transform:uppercase" onmouseover="this.style.color='rgba(255,255,255,.7)';this.style.borderColor='rgba(255,255,255,.3)'" onmouseout="this.style.color='rgba(255,255,255,.3)';this.style.borderColor='rgba(255,255,255,.1)'">&#8592; Back</button>
+      <div class="hub-logo">AFTER<span>THE CLICK</span> <span style="font-family:'DM Mono',monospace;font-size:10px;color:rgba(255,255,255,.2);letter-spacing:2px;font-style:normal">PLATFORM</span></div>
+    </div>
+    <div class="hub-user">
+      <div class="hub-badge" id="hubBadge">GUEST</div>
+      <div style="font-size:10px;color:rgba(255,255,255,.22);letter-spacing:1px" id="hubUsername">Guest</div>
+      <div class="hub-signout" onclick="signOut()">Sign out</div>
+    </div>
+  </div>
+  <div class="hub-tabs">
+    <div class="hub-tab a" data-cat="crime" onclick="switchCat('crime',this)">Cyber Investigation</div>
+    <!-- More categories added here -->
+  </div>
+  <div class="hub-body">
+    <!-- Cyber Investigation -->
+    <div class="cat-page on" id="cat-crime">
+      <div class="cat-header">
+        <div class="cat-eyebrow">Category</div>
+        <div class="cat-title">Cyber Investigation</div>
+        <div class="cat-desc">Immersive cybersecurity escape rooms. Investigate real-world attacks, uncover the truth, and learn how digital crimes actually happen.</div>
+      </div>
+      <div class="games-grid">
+
+        <!-- DEAD SIGNAL -->
+        <div class="game-card" onclick="launchGame('chapter1.html')">
+          <div class="gc-banner">
+            <div class="gc-banner-ds">
+              <div class="gc-ds-grid"></div>
+              <div class="gc-ds-scan"></div>
+              <div style="display:flex;flex-direction:column;align-items:center;position:relative;z-index:2">
+                <div class="gc-ds-title">DEAD SIGNAL</div>
+                <div class="gc-ds-sub">5 Chapters &middot; Cyber Awareness</div>
+              </div>
+            </div>
+            <div class="gc-play">
+              <button class="gc-play-btn">&#9654; Play</button>
+            </div>
+          </div>
+          <div class="gc-body">
+            <div class="gc-genre">Cybersecurity &middot; Escape Room</div>
+            <div class="gc-name">Dead Signal</div>
+            <div class="gc-meta">
+              A professor vanishes. A platform built on 847 students' data. Five chapters to uncover the truth before the wipe cycle runs at 3 AM.
+            </div>
+            <div class="gc-tags">
+              <div class="gc-tag">Phishing</div>
+              <div class="gc-tag">Deepfake</div>
+              <div class="gc-tag">Malware</div>
+              <div class="gc-tag">Social Engineering</div>
+              <div class="gc-tag">5 Chapters</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- COMING SOON -->
+        <div class="game-card soon" style="opacity:.35;min-height:200px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;border-style:dashed">
+          <div style="font-size:22px;opacity:.4">&#43;</div>
+          <div style="font-size:10px;color:rgba(255,255,255,.3);letter-spacing:3px;font-family:'DM Mono',monospace;text-transform:uppercase">More coming soon</div>
+          <div style="font-size:10px;color:rgba(255,255,255,.15);font-family:'Newsreader',serif;font-style:italic;text-align:center;max-width:180px;line-height:1.6">New investigations are being added.</div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════ CATEGORY SELECT ══════ -->
+<div class="scr" id="catSelect">
+  <div class="cs-bg"></div>
+  <div class="cs-grid"></div>
+  <div class="cs-content">
+    <div class="cs-topbar">
+      <div class="cs-logo">AFTER<span>THE CLICK</span></div>
+      <div class="cs-userrow">
+        <div class="cs-ubadge" id="csBadge">GUEST</div>
+        <div style="color:rgba(255,255,255,.25);font-size:10px;letter-spacing:1px" id="csUsername">Guest</div>
+        <div class="cs-signout" onclick="signOut()">Sign out</div>
+      </div>
+    </div>
+    <div class="cs-eyebrow">Cyber Awareness Platform</div>
+    <div class="cs-title">AFTER THE CLICK</div>
+    <div class="cs-sub">Choose a category to begin. Each module teaches real-world cybersecurity through immersive, story-driven scenarios.</div>
+    <div class="cs-cards">
+
+      <!-- Crime Investigation -->
+      <div class="cs-card" onclick="goToHub()">
+        <div class="cs-card-banner crime">
+          <div class="cs-card-grid"></div>
+          <div class="cs-card-scan"></div>
+          <div class="cs-card-icon">&#128269;</div>
+        </div>
+        <div class="cs-card-body">
+          <div class="cs-card-genre">Escape Room &middot; Cybersecurity</div>
+          <div class="cs-card-name">Cyber Investigation</div>
+          <div class="cs-card-desc">Investigate real cybercrimes. Uncover deepfakes, social engineering and malware attacks — chapter by chapter.</div>
+          <div class="cs-card-count">1 game available &middot; 2 coming soon</div>
+        </div>
+      </div>
+
+      <!-- Mini Games — LIVE -->
+      <div class="cs-card" onclick="goToMiniGames()">
+        <div class="cs-card-banner" style="background:linear-gradient(135deg,#050a08,#0a1510)">
+          <div class="cs-card-grid"></div>
+          <div class="cs-card-scan" style="background:linear-gradient(90deg,transparent,rgba(0,220,140,.35),transparent)"></div>
+          <div class="cs-card-icon">&#127918;</div>
+        </div>
+        <div class="cs-card-body">
+          <div class="cs-card-genre">Quick Play &middot; Cyber Awareness</div>
+          <div class="cs-card-name">Mini Games</div>
+          <div class="cs-card-desc">Fun arcade games with cyber awareness baked in. Learn while you play — no lectures, just action.</div>
+          <div class="cs-card-count">1 game available &middot; more coming soon</div>
+        </div>
+      </div>
+
+          </div>
+  </div>
+</div>
+
+<!-- ══════ FORGOT PASSWORD MODAL ══════ -->
+<div class="scr" id="forgotPw">
+  <div class="auth-bg"></div>
+  <div class="auth-box">
+    <button class="auth-back" onclick="showScr('loginAcc')">&#8592; Back to Login</button>
+    <div class="auth-title">Reset Password</div>
+    <div class="auth-sub">Enter your email address and we will send you a reset link.</div>
+    <div class="auth-field">
+      <label class="auth-label">Email Address</label>
+      <input class="auth-input" id="fpEmail" type="email" placeholder="your registered email" autocomplete="email">
+    </div>
+    <div class="auth-err" id="fpErr" style="min-height:18px"></div>
+    <div id="fpSuccess" style="display:none;background:rgba(48,209,88,.08);border:1px solid rgba(48,209,88,.2);border-radius:3px;padding:11px 14px;font-size:11px;color:rgba(48,209,88,.8);font-family:'DM Mono',monospace;line-height:1.65;margin-bottom:8px">
+      &#10003; Reset email sent. Check your inbox and spam folder.
+    </div>
+    <button class="auth-submit" onclick="doForgotPw()">Send Reset Email</button>
+  </div>
+</div>
+
+<!-- ══════ FORGOT PASSWORD ══════ -->
+<div class="scr" id="forgotPw">
+  <div class="auth-bg"></div>
+  <div class="auth-box">
+    <button class="auth-back" onclick="showScr('loginAcc')">&#8592; Back to Login</button>
+    <div class="auth-title">Reset Password</div>
+    <div class="auth-sub">Enter your email — we will send you a reset link.</div>
+    <div class="auth-field">
+      <label class="auth-label">Email Address</label>
+      <input class="auth-input" id="fpEmail" type="email" placeholder="your email address" autocomplete="email">
+    </div>
+    <div class="auth-err" id="fpMsg" style="min-height:16px"></div>
+    <button class="auth-submit" onclick="doForgot()">Send Reset Link</button>
+    <div style="margin-top:16px;text-align:center;font-size:10px;color:rgba(255,255,255,.15);font-family:'Newsreader',serif;font-style:italic;line-height:1.7">
+      Check your inbox and spam folder.<br>The link expires after 1 hour.
+    </div>
+  </div>
+</div>
+
+<!-- ══════ MINI GAMES HUB ══════ -->
+<div class="scr" id="miniHub">
+  <div class="hub-topbar">
+    <div style="display:flex;align-items:center;gap:16px">
+      <button onclick="showScr('catSelect')" style="background:none;border:1px solid rgba(255,255,255,.1);color:rgba(255,255,255,.3);font-family:'DM Mono',monospace;font-size:9px;letter-spacing:2px;padding:4px 12px;border-radius:2px;cursor:pointer;transition:all .2s;text-transform:uppercase" onmouseover="this.style.color='rgba(255,255,255,.7)';this.style.borderColor='rgba(255,255,255,.3)'" onmouseout="this.style.color='rgba(255,255,255,.3)';this.style.borderColor='rgba(255,255,255,.1)'">&#8592; Back</button>
+      <div class="hub-logo">AFTER<span>THE CLICK</span> <span style="font-family:'DM Mono',monospace;font-size:10px;color:rgba(255,255,255,.2);letter-spacing:2px;font-style:normal">PLATFORM</span></div>
+    </div>
+    <div class="hub-user">
+      <div class="hub-badge" id="miniBadge">GUEST</div>
+      <div style="font-size:10px;color:rgba(255,255,255,.22);letter-spacing:1px" id="miniUsername">Guest</div>
+      <div class="hub-signout" onclick="signOut()">Sign out</div>
+    </div>
+  </div>
+  <div class="hub-tabs">
+    <div class="hub-tab a" style="border-bottom-color:rgba(0,200,120,.6);color:var(--ink)">Mini Games</div>
+  </div>
+  <div class="hub-body">
+    <div class="cat-page on" id="cat-mini">
+      <div class="cat-header">
+        <div class="cat-eyebrow">Category</div>
+        <div class="cat-title">Mini Games</div>
+        <div class="cat-desc">Arcade-style games with cyber awareness baked in. Learn while you play — no lectures, just action and instinct.</div>
+      </div>
+      <div class="games-grid">
+
+        <!-- CYBER RUNNER -->
+        <div class="game-card" onclick="launchGame('cyberrunner.html')">
+          <div class="gc-banner">
+            <div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,#010a08,#021a10,#031a0d);position:relative;overflow:hidden">
+              <div class="gc-ds-grid" style="opacity:.5"></div>
+              <!-- Animated track lines -->
+              <div style="position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(0,200,100,.04) 0,rgba(0,200,100,.04) 1px,transparent 1px,transparent 40px)"></div>
+              <div style="position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:2px;height:100%;background:linear-gradient(to top,rgba(0,220,140,.5),transparent)"></div>
+              <div style="position:absolute;bottom:0;left:35%;width:2px;height:85%;background:linear-gradient(to top,rgba(0,180,120,.3),transparent)"></div>
+              <div style="position:absolute;bottom:0;left:65%;width:2px;height:85%;background:linear-gradient(to top,rgba(0,180,120,.3),transparent)"></div>
+              <div class="gc-ds-scan" style="background:linear-gradient(90deg,transparent,rgba(0,220,140,.4),transparent)"></div>
+              <div style="text-align:center;position:relative;z-index:2">
+                <div style="font-family:'Special Elite',serif;font-size:26px;color:#fff;letter-spacing:-1px">CYBER RUNNER</div>
+                <div style="font-size:9px;color:rgba(0,220,140,.6);letter-spacing:3px;margin-top:3px;font-family:'DM Mono',monospace">3D ENDLESS RUNNER</div>
+              </div>
+            </div>
+            <div class="gc-play">
+              <button class="gc-play-btn">&#9654; Play</button>
+            </div>
+          </div>
+          <div class="gc-body">
+            <div class="gc-genre">Arcade &middot; Cyber Awareness</div>
+            <div class="gc-name">Cyber Runner</div>
+            <div class="gc-meta">
+              Run through a neon cyber city. Dodge phishing links, slide under malware blocks, switch lanes past data breaches. Each hit teaches you a real cyber threat.
+            </div>
+            <div class="gc-tags">
+              <div class="gc-tag">Phishing</div>
+              <div class="gc-tag">Malware</div>
+              <div class="gc-tag">Data Breaches</div>
+              <div class="gc-tag">Ransomware</div>
+              <div class="gc-tag">3D</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- COMING SOON placeholder -->
+        <div class="game-card soon" style="opacity:.3;min-height:200px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;border-style:dashed">
+          <div style="font-size:22px;opacity:.4">&#43;</div>
+          <div style="font-size:10px;color:rgba(255,255,255,.3);letter-spacing:3px;font-family:'DM Mono',monospace;text-transform:uppercase">More coming soon</div>
+          <div style="font-size:10px;color:rgba(255,255,255,.15);font-family:'Newsreader',serif;font-style:italic;text-align:center;max-width:180px;line-height:1.6">New mini games are being added.</div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════ TOAST ══════ -->
+<div id="toast"></div>
+
+<script>
+// ── FIREBASE INIT ──
+const firebaseConfig = {
+  apiKey: "AIzaSyBMCQ5LNbJKjaMp7KKk7_PXRIcC2d8JpTM",
+  authDomain: "after-the-click.firebaseapp.com",
+  projectId: "after-the-click",
+  storageBucket: "after-the-click.firebasestorage.app",
+  messagingSenderId: "729387240463",
+  appId: "1:729387240463:web:57a7fda5a73aef2bd0677a",
+  measurementId: "G-PGDGYJF1QK"
+};
+firebase.initializeApp(firebaseConfig);
+var auth = firebase.auth();
+var db   = firebase.firestore();
+
+// ── STATE ──
+var SESSION = { user: null, isGuest: false, username: '' };
+
+// ── CLOCK ──
+function tick(){
+  var n=new Date(), h=String(n.getHours()).padStart(2,'0'), m=String(n.getMinutes()).padStart(2,'0'), s=String(n.getSeconds()).padStart(2,'0');
+  var el=document.getElementById('wlClock'); if(el) el.textContent=h+':'+m+':'+s;
+  setTimeout(tick,1000);
+}
+tick();
+
+// ── FIREBASE: persist auth state ──
+auth.onAuthStateChanged(function(user){
+  if(user && !SESSION.isGuest){
+    // Fetch username from Firestore
+    db.collection('users').doc(user.uid).get().then(function(doc){
+      var uname = doc.exists ? doc.data().username : user.email.split('@')[0];
+      SESSION.user = user;
+      SESSION.username = uname;
+      updateHubUI(uname, false);
+      showScr('catSelect');
+    }).catch(function(){
+      enterHubUI(user.email.split('@')[0], false);
+    });
+  }
+});
+
+// ── SCREEN NAV ──
+function showScr(id){
+  document.querySelectorAll('.scr').forEach(function(s){ s.classList.remove('on'); });
+  var el=document.getElementById(id); if(el) el.classList.add('on');
+}
+
+// ── TOAST ──
+var toastTmr=null;
+function toast(msg, isErr){
+  var el=document.getElementById('toast');
+  el.textContent=msg;
+  el.style.borderColor = isErr ? 'rgba(255,59,48,.3)' : 'rgba(255,255,255,.07)';
+  el.style.color = isErr ? 'rgba(255,100,80,.8)' : 'rgba(240,236,228,.6)';
+  el.classList.add('show');
+  clearTimeout(toastTmr);
+  toastTmr=setTimeout(function(){ el.classList.remove('show'); }, 3000);
+}
+
+// ── GUEST ──
+function showGuestWarn(){ showScr('guestWarn'); }
+
+// ── CREATE ACCOUNT ──
+function doCreate(){
+  var u   = document.getElementById('caUser').value.trim();
+  var em  = document.getElementById('caEmail').value.trim();
+  var p   = document.getElementById('caPw').value;
+  var p2  = document.getElementById('caPw2').value;
+  var err = document.getElementById('caErr');
+  var btn = document.querySelector('#createAcc .auth-submit');
+
+  err.textContent = '';
+  if(!u)                       { err.textContent='Username required.'; return; }
+  if(u.length < 3)             { err.textContent='Username must be at least 3 characters.'; return; }
+  if(/[^a-zA-Z0-9_]/.test(u)) { err.textContent='Username: letters, numbers and _ only.'; return; }
+  if(!em || !em.includes('@')) { err.textContent='Enter a valid email address.'; return; }
+  if(!p)                       { err.textContent='Password required.'; return; }
+  if(p.length < 6)             { err.textContent='Password must be at least 6 characters.'; return; }
+  if(p !== p2)                 { err.textContent='Passwords do not match.'; return; }
+
+  if(btn){ btn.disabled=true; btn.textContent='Creating...'; }
+  function resetBtn(){ if(btn){ btn.disabled=false; btn.textContent='Create Account'; } }
+
+  function registerUser(){
+    auth.createUserWithEmailAndPassword(em, p)
+      .then(function(cred){
+        var uid = cred.user.uid;
+        var batch = db.batch();
+        batch.set(db.collection('users').doc(uid), {
+          username: u, email: em,
+          createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+          progress: {}
+        });
+        batch.set(db.collection('usernames').doc(u.toLowerCase()), { uid: uid, email: em });
+        return batch.commit();
+      })
+      .then(function(){ resetBtn(); toast('Account created! Welcome, ' + u + '.'); })
+      .catch(function(e){ resetBtn(); err.textContent = firebaseErrMsg(e.code); });
+  }
+
+  // Try username uniqueness check — if Firestore rules block it, proceed anyway
+  // (Firebase Auth will reject duplicate emails as a fallback)
+  db.collection('usernames').doc(u.toLowerCase()).get()
+    .then(function(snap){
+      if(snap.exists){ resetBtn(); err.textContent='Username already taken.'; return; }
+      registerUser();
+    })
+    .catch(function(){
+      // Firestore rules not yet updated — skip check and register directly
+      registerUser();
+    });
+}
+
+// ── LOGIN ──
+function doLogin(){
+  var u   = document.getElementById('liUser').value.trim();
+  var p   = document.getElementById('liPw').value;
+  var err = document.getElementById('liErr');
+  err.textContent = '';
+  if(!u || !p){ err.textContent='Enter username and password.'; return; }
+
+  // Look up real email from username
+  db.collection('usernames').doc(u.toLowerCase()).get().then(function(snap){
+    if(!snap.exists){ err.textContent='Username not found.'; return; }
+    var realEmail = snap.data().email;
+    if(!realEmail){ err.textContent='Account error. Contact support.'; return; }
+    auth.signInWithEmailAndPassword(realEmail, p).then(function(){
+      toast('Welcome back, ' + u + '!');
+    }).catch(function(e){
+      err.textContent = firebaseErrMsg(e.code);
+    });
+  }).catch(function(){ err.textContent='Error. Try again.'; });
+}
+
+// ── SIGN OUT ──
+function signOut(){
+  auth.signOut().then(function(){
+    SESSION.user=null; SESSION.isGuest=false; SESSION.username='';
+    // Clear fields
+    ['caUser','caEmail','caPw','caPw2','liUser','liPw'].forEach(function(id){
+      var el=document.getElementById(id); if(el) el.value='';
+    });
+    ['caErr','liErr','fpMsg'].forEach(function(id){
+      var el=document.getElementById(id); if(el) el.textContent='';
+    });
+    showScr('welcome');
+    toast('Signed out.');
+  });
+}
+
+// ── GUEST ENTER ──
+function enterHub(type){
+  if(type === 'guest'){
+    SESSION.isGuest=true; SESSION.user=null; SESSION.username='Guest';
+    updateHubUI('Guest', true);
+    showScr('catSelect');
+  }
+}
+
+// ── UI UPDATE ──
+function updateHubUI(uname, isGuest){
+  ['hubBadge','csBadge','miniBadge'].forEach(function(id){
+    var el=document.getElementById(id); if(!el)return;
+    el.textContent = isGuest ? 'GUEST' : 'USER';
+    el.className   = (id==='csBadge'?'cs-ubadge':'hub-badge') + (isGuest ? ' guest' : '');
+  });
+  ['hubUsername','csUsername','miniUsername'].forEach(function(id){
+    var el=document.getElementById(id); if(!el)return;
+    el.textContent = isGuest ? 'Guest Session' : uname;
+  });
+}
+function goToMiniGames(){ showScr('miniHub'); }
+
+// ── HUB ──
+function goToHub(){ showScr('hub'); }
+
+function switchCat(cat, tab){
+  document.querySelectorAll('.hub-tab').forEach(function(t){ t.classList.remove('a'); });
+  document.querySelectorAll('.cat-page').forEach(function(p){ p.classList.remove('on'); });
+  tab.classList.add('a');
+  var pg=document.getElementById('cat-'+cat); if(pg) pg.classList.add('on');
+}
+
+function launchGame(url){
+  window.open(url, '_blank');
+}
+
+// ── FORGOT PASSWORD ──
+function showForgot(){
+  document.getElementById('fpEmail').value='';
+  document.getElementById('fpMsg').textContent='';
+  document.getElementById('fpMsg').style.color='rgba(255,80,60,.7)';
+  showScr('forgotPw');
+}
+
+function doForgot(){
+  var em  = document.getElementById('fpEmail').value.trim();
+  var msg = document.getElementById('fpMsg');
+  msg.textContent='';
+  if(!em || !em.includes('@')){ msg.textContent='Enter a valid email address.'; return; }
+  auth.sendPasswordResetEmail(em).then(function(){
+    msg.style.color='rgba(48,209,88,.7)';
+    msg.textContent='Reset link sent! Check your inbox.';
+  }).catch(function(e){
+    msg.style.color='rgba(255,80,60,.7)';
+    msg.textContent = firebaseErrMsg(e.code);
+  });
+}
+
+// ── FIREBASE ERROR MESSAGES ──
+function firebaseErrMsg(code){
+  var msgs = {
+    'auth/email-already-in-use': 'Username already taken.',
+    'auth/invalid-email': 'Invalid username format.',
+    'auth/weak-password': 'Password too weak (min 6 characters).',
+    'auth/user-not-found': 'Username not found.',
+    'auth/wrong-password': 'Incorrect password.',
+    'auth/too-many-requests': 'Too many attempts. Try again later.',
+    'auth/network-request-failed': 'Network error. Check your connection.',
+    'auth/invalid-credential': 'Incorrect username or password.',
+  };
+  return msgs[code] || 'Something went wrong. Try again.';
+}
+
+// ── FORGOT PASSWORD ──
+function showForgotPw(){
+  document.getElementById('fpErr').textContent='';
+  document.getElementById('fpSuccess').style.display='none';
+  document.getElementById('fpEmail').value='';
+  showScr('forgotPw');
+}
+function doForgotPw(){
+  var email = document.getElementById('fpEmail').value.trim();
+  var err   = document.getElementById('fpErr');
+  var succ  = document.getElementById('fpSuccess');
+  err.textContent=''; succ.style.display='none';
+  if(!email){ err.textContent='Enter your email address.'; return; }
+  auth.sendPasswordResetEmail(email).then(function(){
+    succ.style.display='block';
+    document.getElementById('fpEmail').value='';
+  }).catch(function(e){
+    // Don't reveal if email exists — security best practice
+    succ.style.display='block';
+  });
+}
+
+// ── ENTER KEY ──
+document.addEventListener('keydown', function(e){
+  if(e.key !== 'Enter') return;
+  var active = document.querySelector('.scr.on');
+  if(!active) return;
+  if(active.id === 'createAcc') doCreate();
+  else if(active.id === 'loginAcc') doLogin();
+  else if(active.id === 'forgotPw') doForgotPw();
+});
+</script>
+</body>

@@ -1,0 +1,1376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DEAD SIGNAL — Chapter 2: Is This You?</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:Georgia,serif;color:#fff}
+.scr{position:fixed!important;inset:0!important;display:none;flex-direction:column;overflow:hidden}
+.scr.on{display:flex!important;flex-direction:column!important;position:fixed!important;inset:0!important}
+/* HUD */
+#hud{position:fixed;top:0;left:0;right:0;height:42px;background:rgba(0,0,0,0.92);border-bottom:1px solid rgba(255,255,255,0.06);display:none;align-items:center;justify-content:space-between;padding:0 18px;z-index:500}
+#hud.on{display:flex}
+.hud-l{font-size:10px;color:rgba(255,255,255,0.22);letter-spacing:2px;text-transform:uppercase;font-family:'Courier New',monospace}
+.timer{font-family:'Courier New',monospace;font-size:22px;color:#fff;letter-spacing:3px;transition:color .3s}
+.timer.warn{color:#ff9f0a;animation:tp 1s ease infinite}
+.timer.crit{color:#ff3b30;animation:tp .5s ease infinite}
+@keyframes tp{0%,100%{opacity:1}50%{opacity:.3}}
+.lives{display:flex;gap:5px}
+.lf{width:9px;height:9px;border-radius:50%;background:rgba(255,159,10,.85)}
+.lf.lost{background:rgba(255,59,48,.2)}
+.hud-ph{font-size:10px;color:rgba(255,255,255,.2);font-family:'Courier New',monospace;letter-spacing:1px}
+/* NAR */
+#nar{position:fixed;bottom:0;left:0;right:0;background:rgba(0,0,0,.94);border-top:1px solid rgba(255,255,255,.04);padding:11px 18px 13px;display:none;align-items:center;gap:12px;z-index:400;min-height:56px}
+#nar.on{display:flex}
+#nartxt{font-size:13px;color:rgba(245,240,232,.6);line-height:1.65;font-style:italic;flex:1}
+#nartxt em{color:rgba(255,159,10,.85);font-style:normal}
+#narhint{font-size:10px;color:rgba(255,255,255,.14);font-family:'Courier New',monospace;text-align:right;flex-shrink:0;max-width:100px;line-height:1.5}
+/* TITLE */
+#titlescr{display:flex;flex-direction:column;background:#000;align-items:center;justify-content:center;gap:8px}
+.tc-sm{font-size:10px;letter-spacing:4px;color:rgba(255,255,255,.15);text-transform:uppercase;font-family:'Courier New',monospace}
+.tc-ch{font-size:11px;letter-spacing:5px;color:rgba(255,255,255,.2)}
+.tc-t{font-size:52px;color:#fff;letter-spacing:-2px;line-height:1}
+.tc-sub{font-size:12px;color:rgba(255,159,10,.7);letter-spacing:2px;font-style:italic}
+.tc-btn{border:1px solid rgba(255,255,255,.25);padding:12px 36px;font-size:12px;color:rgba(255,255,255,.6);letter-spacing:3px;text-transform:uppercase;cursor:pointer;background:transparent;font-family:Georgia,serif;transition:all .2s;margin-top:20px}
+.tc-btn:hover{color:#fff;border-color:#fff;background:rgba(255,255,255,.05)}
+.tc-loc{font-size:10px;color:rgba(255,255,255,.12);margin-top:20px;letter-spacing:1px;font-family:'Courier New',monospace}
+/* HALLWAY */
+#hallway{background:#0b0b12;position:relative}
+.hw-wall{position:absolute;inset:0 0 38% 0;background:linear-gradient(180deg,#08080f,#13131c)}
+.hw-lockers{position:absolute;top:8%;bottom:40%;left:0;right:60%;background:repeating-linear-gradient(90deg,#1b1b24 0,#1b1b24 47px,#131318 47px,#131318 50px)}
+.hw-floor{position:absolute;bottom:0;left:0;right:0;height:38%;background:repeating-linear-gradient(90deg,#191920 0,#191920 59px,#131318 59px,#131318 60px);border-top:2px solid #222}
+.hw-floor::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.6) 0,transparent 70%)}
+.hw-ceil{position:absolute;top:0;left:20%;right:20%;height:5px;background:linear-gradient(90deg,transparent,rgba(180,200,255,.35) 30%,rgba(200,220,255,.55) 50%,rgba(180,200,255,.35) 70%,transparent);box-shadow:0 0 50px 22px rgba(160,180,255,.07)}
+.hw-board{position:absolute;top:9%;right:3%;width:14%;height:48%;background:#1e1208;border:3px solid #2e1c0e;padding:6px;display:flex;flex-direction:column;gap:4px;align-items:center}
+.hw-p{width:90%;padding:5px 4px;display:flex;align-items:center;justify-content:center}
+.hw-p.r{background:#fecaca}
+.hw-p.w{background:#fef9e8}
+.hw-ptxt{font-size:5.5px;font-family:'Courier New',monospace;color:#333;line-height:1.5;text-align:center}
+.hw-ptxt.red{color:#dc2626;font-weight:700}
+/* Deepfake video display */
+.dfvid{position:absolute;top:8%;left:44%;transform:translateX(-50%)}
+.dfvid-lbl{font-size:8px;color:rgba(255,80,80,.5);font-family:'Courier New',monospace;text-align:center;margin-bottom:5px;letter-spacing:1px}
+.dfvid-phone{width:210px;height:122px;background:#000;border-radius:8px;border:3px solid #2a2a3a;overflow:hidden;box-shadow:0 0 50px rgba(100,120,255,.18),0 20px 50px rgba(0,0,0,.8)}
+.dfvid-bar{height:18px;background:#16162a;display:flex;align-items:center;padding:0 7px;gap:4px;font-size:7px;color:rgba(255,255,255,.3);font-family:'Courier New',monospace}
+.dfvid-dot{width:5px;height:5px;border-radius:50%}
+.dfvid-screen{height:104px;background:linear-gradient(135deg,#1a1a30,#0d0d1a);display:flex;align-items:center;gap:8px;padding:8px;position:relative;overflow:hidden}
+.dfvid-face-col{width:54px;height:72px;flex-shrink:0;display:flex;align-items:center;justify-content:center;position:relative;border-radius:4px;background:#1a1018}
+.dfvid-info{flex:1;display:flex;flex-direction:column;gap:5px}
+.dfvid-sub{position:absolute;bottom:0;left:0;right:0;background:rgba(0,0,0,.75);padding:3px 6px;font-size:7px;color:#fff;font-family:'Courier New',monospace}
+.dfvid-views{font-size:8px;color:rgba(255,100,100,.4);font-family:'Courier New',monospace;text-align:center;margin-top:5px}
+/* Animated deepfake face elements */
+.dff{width:42px;height:42px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#d4a574,#b8845a);position:relative;animation:dfg 3s ease infinite}
+@keyframes dfg{0%,92%,100%{filter:none;transform:none}93%{filter:hue-rotate(180deg) saturate(4);transform:translateX(3px)}95%{filter:none;transform:translateX(-1px)}96%{filter:saturate(.1) brightness(1.8)}}
+.dfe{position:absolute;width:8px;height:4px;border-radius:50%;background:#3a2010}
+.dfe.l{top:33%;left:18%;animation:ebl 2.7s ease infinite}
+.dfe.r{top:33%;right:18%;animation:ebr 2.9s ease infinite}
+@keyframes ebl{0%,43%,57%,100%{transform:scaleY(1)}50%{transform:scaleY(.05)}}
+@keyframes ebr{0%,46%,60%,100%{transform:scaleY(1)}53%{transform:scaleY(.05)}}
+.dfm{position:absolute;bottom:18%;left:28%;width:44%;height:6px;border-radius:0 0 8px 8px;background:#7a3820;animation:moa 1.2s ease infinite}
+@keyframes moa{0%,100%{height:5px}35%{height:3px}65%{height:9px;transform:scaleX(1.1)}}
+.dfgl{position:absolute;left:0;right:0;height:2px;background:rgba(255,80,80,.3);animation:gla 3s ease infinite}
+@keyframes gla{0%{top:10%;opacity:0}20%{opacity:1}45%{top:80%;opacity:.4}60%{opacity:0}100%{top:10%;opacity:0}}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.15}}
+/* Students */
+.stu{position:absolute;bottom:36%;display:flex;flex-direction:column;align-items:center;animation:bob 3s ease infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.s-h{border-radius:50%;flex-shrink:0}
+.s-b{border-radius:4px 4px 2px 2px;margin-top:-2px;flex-shrink:0}
+.s-legs{display:flex;gap:2px;margin-top:1px}
+.s-leg{width:7px;height:14px;border-radius:2px}
+.bub{position:absolute;bottom:calc(100% + 5px);left:50%;transform:translateX(-50%);background:rgba(255,255,255,.93);border-radius:10px;padding:5px 9px;font-size:9px;color:#1a1a1a;font-family:'Courier New',monospace;white-space:nowrap;box-shadow:0 2px 10px rgba(0,0,0,.5);opacity:0;transition:opacity .4s;max-width:170px;white-space:normal;line-height:1.4;text-align:center}
+.bub::after{content:'';position:absolute;top:100%;left:50%;transform:translateX(-50%);border:5px solid transparent;border-top-color:rgba(255,255,255,.93)}
+.bub.show{opacity:1}
+.bub.ang{background:#fee2e2;color:#dc2626}
+.bub.ang::after{border-top-color:#fee2e2}
+.bub.wsp{background:rgba(20,20,38,.95);color:rgba(255,255,255,.75)}
+.bub.wsp::after{border-top-color:rgba(20,20,38,.95)}
+/* KAVYA SCENE */
+#kavscene{background:#000;position:relative}
+.ks-wall{position:absolute;inset:0 0 35% 0;background:linear-gradient(165deg,#0c0c16,#14141e)}
+.ks-floor{position:absolute;bottom:0;left:0;right:0;height:35%;background:repeating-linear-gradient(90deg,#161620 0,#161620 59px,#101018 59px,#101018 60px);border-top:2px solid #222}
+.ks-door{position:absolute;top:8%;right:5%;width:12%;height:55%;background:#12090a;border:2px solid #0a0603}
+.ks-door::before{content:'';position:absolute;top:8%;left:10%;right:10%;height:35%;border:1.5px solid rgba(0,0,0,.5)}
+.ks-door::after{content:'';position:absolute;top:52%;left:10%;right:10%;height:35%;border:1.5px solid rgba(0,0,0,.5)}
+.ks-kpred{position:absolute;top:38%;right:18%;width:8px;height:8px;border-radius:50%;background:#ff3b30;box-shadow:0 0 8px rgba(255,59,48,.7);animation:blink 1.2s ease infinite}
+.char-wrap{position:absolute;bottom:35%;display:flex;flex-direction:column;align-items:center}
+.char-face{border-radius:50%;position:relative}
+.char-body{border-radius:6px 6px 3px 3px;margin-top:-3px}
+.char-legs-w{display:flex;gap:3px;margin-top:2px}
+.char-leg2{border-radius:3px}
+.char-lbl{font-size:9px;color:rgba(255,255,255,.3);font-family:'Courier New',monospace;margin-top:4px;letter-spacing:1px}
+/* DLG BOX */
+.dlg-box{position:absolute;bottom:56px;left:0;right:0;background:rgba(5,5,18,.96);border-top:1px solid rgba(255,255,255,.08);padding:14px 18px 12px}
+.dlg-speaker{font-size:11px;font-weight:700;letter-spacing:1px;margin-bottom:6px;font-family:'Courier New',monospace}
+.dlg-text{font-size:13px;color:rgba(255,255,255,.85);line-height:1.7;font-style:italic;min-height:44px}
+.dlg-bottom{display:flex;align-items:center;justify-content:space-between;margin-top:10px}
+.dlg-counter{font-size:9px;color:rgba(255,255,255,.2);font-family:'Courier New',monospace}
+.dlg-btn{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);color:rgba(255,255,255,.8);padding:7px 20px;border-radius:5px;font-size:11px;cursor:pointer;font-family:'Courier New',monospace;letter-spacing:1px;transition:all .15s}
+.dlg-btn:hover{background:rgba(255,255,255,.18);color:#fff}
+.dlg-skip{position:absolute;top:8px;right:12px;font-size:10px;color:rgba(255,255,255,.2);cursor:pointer;font-family:'Courier New',monospace;padding:4px 8px;border:1px solid rgba(255,255,255,.08);border-radius:3px;transition:all .15s}
+.dlg-skip:hover{color:rgba(255,255,255,.5);border-color:rgba(255,255,255,.2)}
+/* ROOM */
+#roomscene{background:#0c0c16;position:relative}
+.rm-wall{position:absolute;inset:0;background:linear-gradient(168deg,#0c0c16,#12121e)}
+.rm-floor{position:absolute;bottom:0;left:0;right:0;height:32%;background:repeating-linear-gradient(90deg,#151520 0,#151520 59px,#101018 59px,#101018 60px);border-top:2px solid #1e1e28}
+.rm-floor::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.6) 0,transparent 65%)}
+.rm-ceil{position:absolute;top:0;left:22%;right:22%;height:4px;background:rgba(130,140,210,.3);animation:flk 4s ease infinite}
+@keyframes flk{0%,100%{opacity:1}88%{opacity:1}89%{opacity:.1}90%{opacity:1}93%{opacity:.3}94%{opacity:1}}
+.rm-desk{position:absolute;bottom:29%;left:7%;width:36%;height:5.5%;background:linear-gradient(180deg,#281a08,#1c1006);border-top:2px solid #382410}
+.rm-laptop{position:absolute;bottom:34%;left:9%;width:22%;height:16%;background:linear-gradient(180deg,#24243a,#181828);border-radius:4px 4px 0 0;border:1px solid rgba(255,255,255,.07);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:box-shadow .2s}
+.rm-laptop:hover{box-shadow:0 0 24px rgba(100,120,255,.25)}
+.rm-ls{width:84%;height:78%;background:radial-gradient(ellipse,#0a1228,#060918);border-radius:2px;display:flex;align-items:center;justify-content:center}
+.rm-door{position:absolute;top:8%;right:3%;width:11%;height:56%;background:linear-gradient(90deg,#120a04,#1a0e07);border:2px solid #0a0603;cursor:pointer;transition:box-shadow .2s}
+.rm-door:hover{box-shadow:-4px 0 16px rgba(255,159,10,.1)}
+.rm-door::before{content:'';position:absolute;top:8%;left:10%;right:10%;height:35%;border:1.5px solid rgba(0,0,0,.45)}
+.rm-door::after{content:'';position:absolute;top:52%;left:10%;right:10%;height:35%;border:1.5px solid rgba(0,0,0,.45)}
+.rm-dh{position:absolute;left:8%;top:48%;width:4px;height:14px;background:#5a4030;border-radius:2px}
+.rm-kp{position:absolute;top:36%;right:15%;width:3%;height:7%;background:#16162a;border-radius:2px;border:1px solid #222;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.rm-kpl{width:7px;height:7px;border-radius:50%;background:#ff3b30;box-shadow:0 0 6px rgba(255,59,48,.6);animation:blink 1.4s ease infinite}
+.rm-wallnote{position:absolute;top:15%;left:60%;width:17%;background:rgba(255,240,200,.06);border:1px solid rgba(255,200,80,.1);border-radius:2px;padding:8px;cursor:pointer;transition:background .2s}
+.rm-wallnote:hover{background:rgba(255,240,200,.12)}
+.rm-wntxt{font-size:8px;color:rgba(255,200,70,.35);font-family:'Courier New',monospace;line-height:1.65;text-align:center}
+.rm-char{position:absolute;bottom:31%;display:flex;flex-direction:column;align-items:center}
+.rm-dlg{position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);background:rgba(10,10,22,.97);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:7px 11px;font-size:11px;color:#fff;font-style:italic;max-width:180px;text-align:center;line-height:1.45;box-shadow:0 4px 18px rgba(0,0,0,.7);opacity:0;transition:opacity .3s;z-index:10;pointer-events:none;white-space:normal}
+.rm-dlg::after{content:'';position:absolute;top:100%;left:50%;transform:translateX(-50%);border:6px solid transparent;border-top-color:rgba(10,10,22,.97)}
+.rm-dlg.show{opacity:1}
+.ev-panel{position:absolute;top:50px;right:10px;background:rgba(0,0,0,.8);border:1px solid rgba(255,159,10,.18);border-radius:8px;padding:8px 12px;display:none}
+.ev-t{font-size:8px;color:rgba(255,159,10,.5);letter-spacing:1px;text-transform:uppercase;font-family:'Courier New',monospace;margin-bottom:5px}
+.ev-r{font-size:10px;font-family:'Courier New',monospace;color:rgba(255,255,255,.35);line-height:1.9;display:flex;align-items:center;gap:5px}
+.ev-r.ok{color:rgba(48,209,88,.75)}
+.ev-d{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.14);flex-shrink:0}
+.ev-r.ok .ev-d{background:rgba(48,209,88,.7)}
+/* LAPTOP */
+#lp{position:fixed;inset:42px 0 56px;z-index:200;display:none;flex-direction:column;background:#0c0c16}
+.lp-bar{background:#161626;border-bottom:1px solid rgba(255,255,255,.06);display:flex;align-items:center;gap:10px;padding:7px 14px;flex-shrink:0}
+.lp-cl{font-size:13px;color:#0a84ff;cursor:pointer;font-family:Arial,sans-serif;padding:2px 6px}
+.lp-ttl{font-size:12px;font-weight:700;color:#fff;font-family:Arial,sans-serif;flex:1;text-align:center}
+.lp-tabs{display:flex;background:#101020;border-bottom:1px solid rgba(255,255,255,.05);flex-shrink:0}
+.lp-tab{padding:9px 12px;font-size:10px;color:rgba(255,255,255,.28);cursor:pointer;font-family:'Courier New',monospace;border-bottom:2px solid transparent;transition:all .15s;white-space:nowrap}
+.lp-tab.a{color:#fff;border-bottom-color:#0a84ff}
+.lp-body{flex:1;overflow-y:auto;padding:14px}
+.lp-body::-webkit-scrollbar{width:3px}
+.lp-body::-webkit-scrollbar-thumb{background:#2a2a3a}
+/* Shared tab styles */
+.btn-green{display:block;width:100%;text-align:left;padding:12px 14px;margin-bottom:8px;border-radius:8px;cursor:pointer;font-size:12px;font-family:Arial,sans-serif;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.07);color:rgba(255,255,255,.85);transition:all .15s}
+.btn-green:hover{background:rgba(255,255,255,.13);color:#fff}
+.btn-green.done{background:rgba(48,209,88,.12);border-color:rgba(48,209,88,.3);color:rgba(48,209,88,.85);pointer-events:none}
+.find-card{background:rgba(48,209,88,.07);border:1px solid rgba(48,209,88,.15);border-radius:6px;padding:9px 12px;margin-bottom:7px;font-size:11px;color:rgba(48,209,88,.8);font-family:Arial,sans-serif;line-height:1.6}
+.info-box{background:rgba(255,159,10,.08);border:1px solid rgba(255,159,10,.18);border-radius:8px;padding:10px 12px;margin-bottom:10px;font-size:11px;color:rgba(255,159,10,.7);font-family:Arial,sans-serif;line-height:1.6}
+.warn-box{background:rgba(255,59,48,.06);border:1px solid rgba(255,59,48,.18);border-radius:8px;padding:11px;font-size:11px;color:rgba(255,110,90,.85);line-height:1.75;font-family:Arial,sans-serif;margin-bottom:10px}
+.doc{background:#f5f0e0;border-radius:8px;padding:16px;font-family:'Times New Roman',serif}
+.doc h1{font-size:14px;color:#1a1a1a;margin-bottom:3px;text-align:center}
+.doc h2{font-size:10px;color:#555;text-align:center;margin-bottom:12px;font-weight:normal}
+.doc p{font-size:11px;color:#333;line-height:1.8;margin-bottom:8px}
+.doc-stamp{background:#1a4a2e;color:#30d158;padding:8px;border-radius:4px;font-size:10px;font-family:'Courier New',monospace;text-align:center;margin-top:10px}
+.vn-card{background:#161626;border-radius:10px;padding:11px;display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.vn-wave{flex:1;height:20px;display:flex;align-items:center;gap:1.5px}
+.vn-bar{border-radius:1px;background:rgba(255,255,255,.2)}
+.vn-lbl{font-size:10px;color:rgba(255,255,255,.38);font-family:'Courier New',monospace;line-height:1.6}
+.ev-card{background:#161626;border-radius:8px;padding:11px;margin-bottom:7px;border-left:3px solid rgba(255,159,10,.3)}
+.ec-l{font-size:8px;color:rgba(255,159,10,.5);text-transform:uppercase;letter-spacing:1px;font-family:'Courier New',monospace;margin-bottom:3px}
+.ec-v{font-size:11px;color:rgba(255,255,255,.78);font-family:'Courier New',monospace;line-height:1.65}
+.ec-v.g{color:rgba(48,209,88,.85)}
+.ec-v.b{color:rgba(255,80,60,.75)}
+.qt-box{background:rgba(255,159,10,.08);border:1px solid rgba(255,159,10,.22);border-radius:8px;padding:13px;text-align:center;cursor:pointer;transition:all .18s;margin-top:10px}
+.qt-box:hover{background:rgba(255,159,10,.16)}
+.qt-t{font-size:12px;color:rgba(255,159,10,.85);font-family:'Courier New',monospace;margin-bottom:3px}
+.qt-s{font-size:10px;color:rgba(255,255,255,.3);font-family:Arial,sans-serif}
+/* QUIZ */
+#quizOv{position:fixed;inset:0;z-index:600;display:none;flex-direction:column;align-items:center;justify-content:center;background:rgba(0,0,0,.94);backdrop-filter:blur(14px)}
+#quizOv.on{display:flex}
+.q-lbl{font-size:10px;color:rgba(255,59,48,.5);letter-spacing:2px;font-family:'Courier New',monospace;margin-bottom:8px;text-align:center}
+.q-cost{font-size:10px;color:rgba(255,80,60,.38);font-family:'Courier New',monospace;margin-bottom:14px;text-align:center}
+.q-box{max-width:470px;width:94%;background:#0e0e1a;border:1px solid rgba(255,255,255,.07);border-radius:12px;overflow:hidden}
+.q-hdr{background:rgba(255,59,48,.08);border-bottom:1px solid rgba(255,59,48,.15);padding:14px 16px}
+.q-num{font-size:9px;color:rgba(255,80,60,.5);letter-spacing:2px;text-transform:uppercase;font-family:'Courier New',monospace;margin-bottom:5px}
+.q-txt{font-size:14px;color:#fff;line-height:1.55;font-style:italic}
+.q-prog{display:flex;gap:5px;justify-content:center;padding:9px 0 3px}
+.qpd{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.1);transition:background .3s}
+.qpd.a{background:#fff}.qpd.ok{background:rgba(48,209,88,.7)}.qpd.ng{background:rgba(255,59,48,.7)}
+.q-opts{padding:12px}
+.q-opt{display:flex;align-items:flex-start;gap:10px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);border-radius:8px;padding:10px 12px;margin-bottom:7px;cursor:pointer;transition:all .15s;font-size:12px;color:rgba(255,255,255,.72);line-height:1.5;font-style:italic;width:100%;text-align:left}
+.q-opt:hover{background:rgba(10,132,255,.1);border-color:rgba(10,132,255,.28);color:#fff}
+.q-opt.correct{background:rgba(48,209,88,.1);border-color:rgba(48,209,88,.4);color:rgba(48,209,88,.9);pointer-events:none}
+.q-opt.wrong{background:rgba(255,59,48,.08);border-color:rgba(255,59,48,.3);color:rgba(255,80,60,.7);pointer-events:none}
+.q-opt.reveal{background:rgba(48,209,88,.04);border-color:rgba(48,209,88,.15);color:rgba(48,209,88,.55);pointer-events:none}
+.q-ico{width:18px;height:18px;border-radius:50%;border:1.5px solid rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;font-size:10px;flex-shrink:0;margin-top:1px;font-family:Arial,sans-serif}
+.q-fb{padding:8px 12px 10px;font-size:11px;line-height:1.7;font-style:italic;display:none;border-top:1px solid rgba(255,255,255,.05);color:rgba(255,255,255,.52)}
+.q-fb.on{display:block}
+.q-next{margin:8px 12px 12px;background:rgba(10,132,255,.12);border:1px solid rgba(10,132,255,.25);border-radius:8px;padding:10px;text-align:center;font-size:12px;color:#0a84ff;cursor:pointer;font-family:'Courier New',monospace;letter-spacing:1px;display:none;width:calc(100% - 24px)}
+.q-next.on{display:block}
+/* ESCAPE */
+#escOv{position:fixed;inset:0;z-index:700;display:none;flex-direction:column;align-items:center;justify-content:center;background:rgba(0,0,0,.94);backdrop-filter:blur(12px)}
+#escOv.on{display:flex}
+.eo-box{max-width:310px;width:90%;text-align:center}
+.eo-t{font-size:15px;font-weight:700;color:#fff;font-family:Arial,sans-serif;margin-bottom:5px}
+.eo-s{font-size:11px;color:rgba(255,255,255,.3);line-height:1.6;margin-bottom:16px;font-family:Arial,sans-serif}
+.eo-disp{background:#111;border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:13px;font-size:28px;letter-spacing:12px;color:#fff;font-family:'Courier New',monospace;margin-bottom:12px;min-height:56px}
+.eo-kpad{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:8px}
+.eo-k{height:52px;background:rgba(255,255,255,.08);border-radius:8px;font-size:22px;font-weight:300;color:#fff;cursor:pointer;border:1px solid rgba(255,255,255,.08);transition:background .1s;font-family:Arial,sans-serif}
+.eo-k:hover{background:rgba(255,255,255,.14)}
+.eo-k:active{background:rgba(255,255,255,.22)}
+.eo-k.gh{background:transparent;pointer-events:none;border-color:transparent}
+.eo-err{font-size:12px;color:#ff3b30;min-height:18px;font-family:Arial,sans-serif;margin-bottom:6px}
+.eo-hint{font-size:11px;color:rgba(255,255,255,.16);line-height:1.6;margin-bottom:10px;font-family:Arial,sans-serif}
+.eo-cancel{font-size:12px;color:rgba(255,255,255,.28);cursor:pointer;font-family:Arial,sans-serif;padding:6px;background:none;border:none;display:block;width:100%;text-align:center}
+/* GAME OVER */
+#gameOver{background:#000;align-items:center;justify-content:center;gap:16px}
+.go-t{font-size:44px;color:rgba(255,59,48,.9)}
+.go-s{font-size:13px;color:rgba(255,255,255,.28);font-family:'Courier New',monospace;text-align:center;line-height:1.9;max-width:340px}
+.go-btn{border:1px solid rgba(255,255,255,.18);padding:10px 28px;font-size:11px;color:rgba(255,255,255,.45);cursor:pointer;background:transparent;transition:all .2s;letter-spacing:2px;font-family:Georgia,serif;margin-top:8px}
+.go-btn:hover{color:#fff;border-color:rgba(255,255,255,.45)}
+/* WIN */
+#winScene{background:#000;align-items:center;justify-content:center;gap:0}
+.ws{font-family:Georgia,serif;font-size:15px;color:rgba(255,255,255,0);line-height:2.8;max-width:420px;text-align:center;transition:color .85s;min-height:24px}
+.ws.on{color:rgba(255,255,255,.72)}
+.ws.dim{color:rgba(255,255,255,.15)!important}
+.ws.acc{color:rgba(255,159,10,.85)!important}
+.ws.grn{color:rgba(48,209,88,.8)!important}
+.ws.red{color:rgba(255,80,75,.8)!important}
+.ws-btn{margin-top:36px;border:1px solid rgba(255,255,255,.14);padding:10px 28px;font-size:11px;color:rgba(255,255,255,.38);cursor:pointer;background:transparent;opacity:0;pointer-events:none;transition:all .3s;letter-spacing:2px;font-family:Georgia,serif}
+.ws-btn.on{opacity:1;pointer-events:auto}
+.ws-btn:hover{color:#fff;border-color:rgba(255,255,255,.4)}
+
+/* FULLSCREEN VIDEO PLAYER */
+#vidOverlay{
+  position:fixed;inset:0;background:#000;z-index:800;
+  display:none;flex-direction:column;
+}
+#vidOverlay.on{display:flex}
+.vo-top{
+  position:absolute;top:0;left:0;right:0;
+  background:linear-gradient(180deg,rgba(0,0,0,.9) 0%,transparent 100%);
+  padding:14px 18px;display:flex;align-items:center;gap:12px;z-index:2;
+}
+.vo-title{font-size:13px;color:rgba(255,255,255,.7);font-family:'Courier New',monospace;letter-spacing:1px;flex:1}
+.vo-close{font-size:12px;color:rgba(255,255,255,.5);cursor:pointer;font-family:'Courier New',monospace;
+  border:1px solid rgba(255,255,255,.18);padding:5px 12px;border-radius:3px;transition:all .15s}
+.vo-close:hover{color:#fff;border-color:#fff}
+#mainVid{width:100%;height:100%;object-fit:contain;display:block;background:#000}
+.vo-bottom{
+  position:absolute;bottom:0;left:0;right:0;
+  background:linear-gradient(0deg,rgba(0,0,0,.9) 0%,transparent 100%);
+  padding:14px 18px 20px;z-index:2;
+}
+.vo-glitch-hint{
+  font-size:11px;color:rgba(255,80,80,.6);font-family:'Courier New',monospace;
+  letter-spacing:1px;text-align:center;margin-bottom:12px;
+}
+.vo-spot-btn{
+  display:block;width:100%;max-width:320px;margin:0 auto;
+  background:rgba(255,59,48,.12);border:1px solid rgba(255,59,48,.3);
+  border-radius:8px;padding:12px;text-align:center;cursor:pointer;
+  font-size:12px;color:rgba(255,80,60,.85);font-family:'Courier New',monospace;
+  letter-spacing:1px;transition:all .2s;
+}
+.vo-spot-btn:hover{background:rgba(255,59,48,.22);border-color:rgba(255,59,48,.6);color:#fff}
+
+/* SPOT-THE-FAKE QUIZ (inside video overlay) */
+#spotQuiz{
+  position:fixed;inset:0;background:rgba(0,0,0,.96);z-index:900;
+  display:none;flex-direction:column;align-items:center;justify-content:center;
+  padding:20px;overflow-y:auto;
+}
+#spotQuiz.on{display:flex}
+.sq-header{
+  font-size:10px;color:rgba(255,80,80,.5);letter-spacing:3px;
+  text-transform:uppercase;font-family:'Courier New',monospace;
+  margin-bottom:6px;text-align:center;
+}
+.sq-sub{
+  font-size:13px;color:rgba(255,255,255,.5);font-family:Georgia,serif;
+  font-style:italic;margin-bottom:18px;text-align:center;
+}
+.sq-box{
+  max-width:500px;width:95%;background:#0e0e1a;
+  border:1px solid rgba(255,59,48,.2);border-radius:14px;overflow:visible;
+}
+.sq-scene{
+  padding:16px;background:rgba(255,59,48,.06);
+  border-bottom:1px solid rgba(255,59,48,.12);
+  font-size:13px;color:rgba(255,255,255,.8);font-style:italic;
+  line-height:1.65;font-family:Georgia,serif;
+}
+.sq-scene strong{color:rgba(255,159,10,.9);font-style:normal}
+.sq-q{padding:14px 16px 4px;font-size:14px;color:#fff;line-height:1.55;font-family:Georgia,serif}
+.sq-opts{padding:8px 12px 12px;display:flex;flex-direction:column;gap:8px}
+.sq-opt{
+  padding:11px 14px;border-radius:8px;cursor:pointer;
+  font-size:12px;color:rgba(255,255,255,.75);font-family:Georgia,serif;
+  border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.04);
+  line-height:1.5;transition:all .15s;text-align:left;width:100%;
+}
+.sq-opt:hover{background:rgba(10,132,255,.12);border-color:rgba(10,132,255,.3);color:#fff}
+.sq-opt.right{background:rgba(48,209,88,.1);border-color:rgba(48,209,88,.4);color:rgba(48,209,88,.9);pointer-events:none}
+.sq-opt.nope{background:rgba(255,59,48,.08);border-color:rgba(255,59,48,.3);color:rgba(255,80,60,.6);pointer-events:none}
+.sq-opt.hint{background:rgba(48,209,88,.04);border-color:rgba(48,209,88,.15);color:rgba(48,209,88,.5);pointer-events:none}
+.sq-reveal{
+  margin:0 12px 12px;background:rgba(10,10,22,.9);
+  border:1px solid rgba(255,255,255,.08);border-radius:8px;padding:12px;
+  font-size:11px;color:rgba(255,255,255,.55);line-height:1.75;
+  font-family:Georgia,serif;font-style:italic;display:none;
+}
+.sq-reveal.on{display:block}
+.sq-next{
+  margin:0 12px 14px;padding:11px;background:rgba(10,132,255,.12);
+  border:1px solid rgba(10,132,255,.25);border-radius:8px;
+  text-align:center;font-size:12px;color:#0a84ff;cursor:pointer;
+  font-family:'Courier New',monospace;letter-spacing:1px;display:none;
+}
+.sq-next.on{display:block}
+.sq-next:hover{background:rgba(10,132,255,.22)}
+.sq-prog{display:flex;gap:6px;justify-content:center;padding:10px 0 2px}
+.sqpd{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.1);transition:background .3s}
+.sqpd.a{background:#fff}.sqpd.ok{background:rgba(48,209,88,.7)}.sqpd.ng{background:rgba(255,59,48,.7)}
+
+
+/* ── PAUSE MODAL ── */
+#pauseModal{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.82);backdrop-filter:blur(10px)}
+#pauseModal.on{display:flex}
+.pm-box{background:#0d0d18;border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:32px 28px;max-width:320px;width:90%;text-align:center}
+.pm-title{font-family:'Courier New',monospace;font-size:13px;color:rgba(255,255,255,.35);letter-spacing:3px;text-transform:uppercase;margin-bottom:8px}
+.pm-big{font-family:Georgia,serif;font-size:32px;color:#fff;letter-spacing:-1px;margin-bottom:24px}
+.pm-btn{display:block;width:100%;padding:13px;border-radius:8px;font-size:12px;letter-spacing:2px;text-transform:uppercase;cursor:pointer;font-family:'Courier New',monospace;font-weight:500;transition:all .2s;border:1px solid transparent;margin-bottom:10px}
+.pm-continue{background:rgba(255,255,255,.1);color:#fff}
+.pm-continue:hover{background:rgba(255,255,255,.2)}
+.pm-home{background:rgba(255,59,48,.1);color:rgba(255,100,80,.9);border-color:rgba(255,59,48,.25)}
+.pm-home:hover{background:rgba(255,59,48,.22);color:#fff}
+.pm-sub{font-size:10px;color:rgba(255,255,255,.18);font-family:'Courier New',monospace;margin-top:6px;line-height:1.6}
+.pause-fab{position:fixed;top:50px;left:50%;transform:translateX(-50%);z-index:600;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:5px 16px;font-size:10px;color:rgba(255,255,255,.4);cursor:pointer;font-family:'Courier New',monospace;letter-spacing:2px;transition:all .2s}
+.pause-fab:hover{color:#fff;border-color:rgba(255,255,255,.35);background:rgba(0,0,0,.8)}
+</style>
+<!-- Firebase for progress saving -->
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+</head>
+<body>
+<button class="pause-fab" id="pauseFab" onclick="pauseGame()">&#9646;&#9646; PAUSE</button>
+
+<!-- TITLE -->
+<div class="scr on" id="titlescr" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px">
+  <div class="tc-sm">Dead Signal · Chapter 2</div>
+  <div class="tc-ch">Chapter 2</div>
+  <div class="tc-t">IS THIS YOU?</div>
+  <div class="tc-sub">a deepfake. her face. her voice. not her.</div>
+  <button class="tc-btn" id="beginBtn" onclick="startGame()">&#9654; BEGIN</button>
+  <div class="tc-loc">CS Department Corridor &middot; 8:47 PM &middot; Thursday, October 17</div>
+</div>
+
+<!-- HUD -->
+<div id="hud">
+  <div class="hud-l">Dead Signal &middot; Ch.2</div>
+  <div class="timer" id="timer">5:00</div>
+  <div style="display:flex;align-items:center;gap:12px">
+    <div class="lives" id="hudLives"><div class="lf" id="l0"></div><div class="lf" id="l1"></div><div class="lf" id="l2"></div></div>
+    <div class="hud-ph" id="hudPh">Find evidence</div>
+  </div>
+</div>
+<div id="nar"><div id="nartxt"></div><div id="narhint"></div></div>
+
+<!-- HALLWAY -->
+<div class="scr" id="hallway">
+  <div class="hw-wall"></div><div class="hw-lockers"></div><div class="hw-floor"></div><div class="hw-ceil"></div>
+  <div class="hw-board">
+    <div class="hw-p r"><div class="hw-ptxt red">&#9888; EMERGENCY<br>DISCIPLINARY<br>NOTICE</div></div>
+    <div class="hw-p w"><div class="hw-ptxt">Kavya N. &middot; CS Yr 4<br>Hearing: 9:00 AM<br>Academic Integrity</div></div>
+    <div class="hw-p w"><div class="hw-ptxt">Dept Head Office<br>Floor 3 &middot; Room 301</div></div>
+  </div>
+  <!-- Deepfake video on phone -->
+  <div class="dfvid">
+    <div class="dfvid-lbl">CIRCULATING IN CS WHATSAPP GROUP</div>
+    <div class="dfvid-phone">
+      <div class="dfvid-bar">
+        <div class="dfvid-dot" style="background:#ff5f57"></div>
+        <div class="dfvid-dot" style="background:#febc2e"></div>
+        <div class="dfvid-dot" style="background:#28c840"></div>
+        <span style="flex:1;text-align:center">VIDEO_kavya_confession.mp4</span>
+        <span style="color:#ff4444;display:flex;align-items:center;gap:2px"><span style="width:5px;height:5px;border-radius:50%;background:#ff4444;animation:blink .8s ease infinite;display:inline-block"></span>LIVE</span>
+      </div>
+      <div class="dfvid-screen">
+        <div class="dfvid-face-col" style="overflow:hidden;border-radius:4px;padding:0">
+          <video id="hwVid" autoplay loop playsinline style="width:54px;height:72px;object-fit:cover;display:block" muted>
+            <source src="chapter2_deepfake.mp4" type="video/mp4">
+          </video>
+          <div class="dfgl"></div>
+        </div>
+        <div class="dfvid-info">
+          <div style="font-size:9px;color:#fff;font-family:'Courier New',monospace;font-weight:700">KAVYA N.</div>
+          <div style="font-size:8px;color:rgba(255,200,200,.8);font-style:italic;line-height:1.5">"I copied parts of my thesis from online sources. I acknowledge what I did."</div>
+          <div style="font-size:7px;color:rgba(255,255,255,.3);font-family:'Courier New',monospace">CS Year 4 &middot; Self-confession</div>
+        </div>
+        <div class="dfvid-sub">0:06 / 0:14 &nbsp;&#9679;&#9472;&#9472;&#9472;&#9472;&#9472;&#9472; HD</div>
+      </div>
+    </div>
+    <div class="dfvid-views">&#128065; 247 views &middot; 38 reactions</div>
+  </div>
+  <!-- Students -->
+  <div class="stu" style="left:4%;animation-delay:0s"><div class="bub" id="sb1">did you SEE that video??</div><div class="s-h" style="width:22px;height:22px;background:linear-gradient(135deg,#8b6550,#7a5540)"></div><div class="s-b" style="width:16px;height:24px;background:#2d4a6b"></div><div class="s-legs"><div class="s-leg" style="background:#1a2a3a"></div><div class="s-leg" style="background:#1a2a3a"></div></div></div>
+  <div class="stu" style="left:15%;animation-delay:.7s"><div class="bub" id="sb2">she literally confessed. on camera.</div><div class="s-h" style="width:22px;height:22px;background:linear-gradient(135deg,#c4a882,#b8956a)"></div><div class="s-b" style="width:16px;height:24px;background:#4a2a6b"></div><div class="s-legs"><div class="s-leg" style="background:#2a1a3a"></div><div class="s-leg" style="background:#2a1a3a"></div></div></div>
+  <div class="stu" style="left:72%;animation-delay:.3s"><div class="bub ang" id="sb3">the prof's OWN student. plagiarism!!</div><div class="s-h" style="width:22px;height:22px;background:linear-gradient(135deg,#9a7a5a,#8a6a4a)"></div><div class="s-b" style="width:16px;height:24px;background:#1a4a2e"></div><div class="s-legs"><div class="s-leg" style="background:#0a2a18"></div><div class="s-leg" style="background:#0a2a18"></div></div></div>
+  <div class="stu" style="left:83%;animation-delay:1s"><div class="bub wsp" id="sb4">i always thought something was off about her...</div><div class="s-h" style="width:22px;height:22px;background:linear-gradient(135deg,#7a6a5a,#6a5a4a)"></div><div class="s-b" style="width:16px;height:24px;background:#3a2a1a"></div><div class="s-legs"><div class="s-leg" style="background:#2a1a0a"></div><div class="s-leg" style="background:#2a1a0a"></div></div></div>
+  <!-- Sam -->
+  <div class="stu" style="left:38%;animation:none" id="samHW"><div class="bub" id="sbSam"></div><div class="s-h" style="width:22px;height:22px;background:linear-gradient(135deg,#d4a574,#c8956a)"></div><div class="s-b" style="width:16px;height:24px;background:#1e3a5f"></div><div class="s-legs"><div class="s-leg" style="background:#0d2040"></div><div class="s-leg" style="background:#0d2040"></div></div></div>
+  <!-- Kavya -->
+  <div class="stu" style="left:-60px;transition:left .8s cubic-bezier(.25,.46,.45,.94);animation:none" id="kavHW"><div class="bub ang" id="sbKav"></div><div class="s-h" style="width:22px;height:22px;background:linear-gradient(135deg,#c4956a,#b8845a)"></div><div class="s-b" style="width:16px;height:24px;background:#8b1a1a"></div><div class="s-legs"><div class="s-leg" style="background:#5a0a0a"></div><div class="s-leg" style="background:#5a0a0a"></div></div></div>
+</div>
+
+<!-- KAVYA EXPLAINS -->
+<div class="scr" id="kavscene">
+  <div class="ks-wall"></div><div class="ks-floor"></div><div class="ks-door"></div><div class="ks-kpred"></div>
+  <!-- Laptop in room showing video -->
+  <div style="position:absolute;bottom:37%;left:52%;width:190px;height:112px;background:#000;border-radius:6px;border:2px solid #2a2a3a;overflow:hidden;box-shadow:0 0 30px rgba(255,80,80,.12)">
+    <div style="height:15px;background:#16162a;font-size:7px;color:rgba(255,255,255,.3);font-family:'Courier New',monospace;display:flex;align-items:center;justify-content:center">kavya_confession.mp4</div>
+    <div style="height:97px;background:linear-gradient(135deg,#1a1a30,#0d0d1a);display:flex;align-items:center;gap:6px;padding:6px;position:relative;overflow:hidden">
+      <div style="width:40px;height:56px;flex-shrink:0;overflow:hidden;border-radius:3px;position:relative">
+        <video autoplay loop muted playsinline style="width:100%;height:100%;object-fit:cover;display:block">
+          <source src="chapter2_deepfake.mp4" type="video/mp4">
+        </video>
+        <div class="dfgl"></div>
+      </div>
+      <div style="flex:1"><div style="font-size:8px;color:#fff;font-family:'Courier New',monospace;font-weight:700;margin-bottom:4px">KAVYA N.</div><div style="font-size:7px;color:rgba(255,200,200,.8);font-style:italic;line-height:1.5">"I copied parts of my thesis from online sources..."</div></div>
+    </div>
+  </div>
+  <!-- Characters -->
+  <div class="char-wrap" style="left:6%">
+    <div class="char-face" style="width:44px;height:44px;background:radial-gradient(circle at 35% 35%,#c4956a,#b8845a);box-shadow:0 0 20px rgba(255,100,80,.2)"><div style="position:absolute;top:32%;left:18%;width:10px;height:5px;border-radius:50%;background:#3a2010"></div><div style="position:absolute;top:32%;right:18%;width:10px;height:5px;border-radius:50%;background:#3a2010"></div><div style="position:absolute;bottom:22%;left:28%;width:44%;height:5px;border-radius:0 0 6px 6px;background:#6a3820"></div></div>
+    <div class="char-body" style="width:34px;height:44px;background:#8b1a1a"></div>
+    <div class="char-legs-w"><div class="char-leg2" style="width:10px;height:20px;background:#6a1010"></div><div class="char-leg2" style="width:10px;height:20px;background:#6a1010"></div></div>
+    <div class="char-lbl" style="color:rgba(255,100,80,.6)">KAVYA</div>
+  </div>
+  <div class="char-wrap" style="right:12%">
+    <div class="char-face" style="width:40px;height:40px;background:radial-gradient(circle at 35% 35%,#d4a574,#c8956a)"></div>
+    <div class="char-body" style="width:30px;height:40px;background:#1e3a5f"></div>
+    <div class="char-legs-w"><div class="char-leg2" style="width:9px;height:18px;background:#152a45"></div><div class="char-leg2" style="width:9px;height:18px;background:#152a45"></div></div>
+    <div class="char-lbl" style="color:rgba(100,150,255,.5)">YOU (SAM)</div>
+  </div>
+  <!-- Skip -->
+  <div class="dlg-skip" id="skipBtn" onclick="toRoom()">Skip &rarr;</div>
+  <!-- Dialogue -->
+  <div class="dlg-box">
+    <div class="dlg-speaker" id="dlgSp" style="color:#ff6060">KAVYA</div>
+    <div class="dlg-text" id="dlgTx">Loading...</div>
+    <div class="dlg-bottom">
+      <div class="dlg-counter" id="dlgCt">1 / 15</div>
+      <button class="dlg-btn" id="dlgBtn" onclick="advanceDlg()">Next &rarr;</button>
+    </div>
+  </div>
+</div>
+
+<!-- ROOM -->
+<div class="scr" id="roomscene">
+  <div class="rm-wall"></div><div class="rm-ceil"></div><div class="rm-floor"></div>
+  <div class="rm-desk"></div>
+  <div class="rm-laptop" id="laptopBtn" onclick="openLaptop()"><div class="rm-ls"><div style="font-size:7px;color:rgba(100,120,255,.35);font-family:'Courier New',monospace;text-align:center;line-height:1.9">KAVYA<br>LAPTOP<br>&middot; click &middot;</div></div></div>
+  <div class="rm-door" id="doorBtn" onclick="tryDoor()"><div class="rm-dh"></div></div>
+  <div class="rm-kp" id="kpBtn" onclick="tryDoor()"><div class="rm-kpl" id="kpLight"></div></div>
+  <div class="rm-wallnote" id="wallnoteBtn" onclick="showWallNote()"><div class="rm-wntxt">&#128221; wall note<br>warden info<br>&middot; tap &middot;</div></div>
+  <div class="rm-char" style="left:22%"><div class="rm-dlg" id="rdKav"></div><div class="s-h" style="width:28px;height:28px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#c4956a,#b8845a)"></div><div style="width:22px;height:32px;border-radius:4px 4px 2px 2px;background:#8b1a1a;margin-top:-2px"></div><div style="font-size:8px;color:rgba(255,255,255,.28);font-family:'Courier New',monospace;margin-top:3px">KAVYA</div></div>
+  <div class="rm-char" style="left:38%"><div class="rm-dlg" id="rdSam"></div><div class="s-h" style="width:28px;height:28px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#d4a574,#c8956a)"></div><div style="width:22px;height:32px;border-radius:4px 4px 2px 2px;background:#1e3a5f;margin-top:-2px"></div><div style="font-size:8px;color:rgba(255,255,255,.28);font-family:'Courier New',monospace;margin-top:3px">YOU</div></div>
+  <div class="ev-panel" id="evPanel">
+    <div class="ev-t">Evidence</div>
+    <div class="ev-r" id="evr0"><div class="ev-d"></div>Video tells (0/3)</div>
+    <div class="ev-r" id="evr1"><div class="ev-d"></div>Original thesis</div>
+    <div class="ev-r" id="evr2"><div class="ev-d"></div>Fake voice note</div>
+    <div class="ev-r" id="evr3"><div class="ev-d"></div>Wrong number</div>
+  </div>
+</div>
+
+<!-- LAPTOP PANEL -->
+<div id="lp" style="display:none;flex-direction:column">
+  <div class="lp-bar"><div class="lp-cl" id="lpClose" onclick="closeLaptop()">&#8592; Room</div><div class="lp-ttl">Kavya's Laptop</div></div>
+  <div class="lp-tabs">
+    <div class="lp-tab a" id="t0" onclick="switchTab(0)">&#127916; Video</div>
+    <div class="lp-tab" id="t1" onclick="switchTab(1)">&#128196; Thesis</div>
+    <div class="lp-tab" id="t2" onclick="switchTab(2)">&#128241; Voice Note</div>
+    <div class="lp-tab" id="t3" onclick="switchTab(3)">&#128269; Evidence</div>
+  </div>
+  <div class="lp-body" id="lpBody"></div>
+</div>
+
+
+<!-- FULLSCREEN VIDEO PLAYER -->
+<div id="vidOverlay">
+  <div class="vo-top">
+    <div class="vo-title">&#9654; kavya_confession.mp4 &nbsp;·&nbsp; <span style="color:rgba(255,80,80,.6)">CIRCULATING</span></div>
+    <div class="vo-close" onclick="closeVidOverlay()">&#10005; Close</div>
+  </div>
+  <video id="mainVid" controls playsinline muted style="flex:1">
+    <source src="chapter2_deepfake.mp4" type="video/mp4">
+  </video>
+  <div class="vo-bottom">
+    <div class="vo-glitch-hint">&#9888; Watch carefully. Something is wrong with this video.</div>
+    <div class="vo-spot-btn" onclick="openSpotQuiz()">&#128269; I Watched It &mdash; Spot the Fake &rarr;</div>
+  </div>
+</div>
+
+<!-- SPOT THE FAKE QUIZ -->
+<div id="spotQuiz">
+  <div class="sq-header">&#128249; Spot The Fake</div>
+  <div class="sq-sub" id="sqSub">What did you notice in the video?</div>
+  <div class="sq-box">
+    <div class="sq-scene" id="sqScene"></div>
+    <div class="sq-q" id="sqQ"></div>
+    <div class="sq-prog" id="sqProg"></div>
+    <div class="sq-opts" id="sqOpts"></div>
+    <div class="sq-reveal" id="sqReveal"></div>
+    <div class="sq-next" id="sqNext" onclick="nextSpotQ()">Next clue &rarr;</div>
+  </div>
+</div>
+
+<!-- QUIZ -->
+<div id="quizOv">
+  <div class="q-lbl">HOW WAS THIS DEEPFAKE MADE?</div>
+  <div class="q-cost">Wrong answer = &minus;60 seconds from timer</div>
+  <div class="q-box">
+    <div class="q-hdr"><div class="q-num" id="qNum"></div><div class="q-txt" id="qTxt"></div></div>
+    <div class="q-prog" id="qProg"></div>
+    <div class="q-opts" id="qOpts"></div>
+    <div class="q-fb" id="qFb"></div>
+    <div class="q-next" id="qNext" style="display:none" onclick="nextQ()">Continue &rarr;</div>
+  </div>
+</div>
+
+<!-- ESCAPE -->
+<div id="escOv">
+  <div class="eo-box">
+    <div class="eo-t">Emergency Override</div>
+    <div class="eo-s">Fire safety panel &mdash; emergency door release.<br>Find the warden code (check the wall note).</div>
+    <div class="eo-disp" id="eoDisp">_ _ _ _</div>
+    <div class="eo-kpad">
+      <button class="eo-k" onclick="epk('1')">1</button><button class="eo-k" onclick="epk('2')">2</button><button class="eo-k" onclick="epk('3')">3</button>
+      <button class="eo-k" onclick="epk('4')">4</button><button class="eo-k" onclick="epk('5')">5</button><button class="eo-k" onclick="epk('6')">6</button>
+      <button class="eo-k" onclick="epk('7')">7</button><button class="eo-k" onclick="epk('8')">8</button><button class="eo-k" onclick="epk('9')">9</button>
+      <button class="eo-k gh"></button><button class="eo-k" onclick="epk('0')">0</button><button class="eo-k" onclick="epk('del')">&#9003;</button>
+    </div>
+    <div class="eo-err" id="eoErr"></div>
+    <div class="eo-hint">The warden code is on the wall note in the room.</div>
+    <button class="eo-cancel" onclick="document.getElementById('escOv').classList.remove('on')">&#8592; back</button>
+  </div>
+</div>
+
+<!-- GAME OVER -->
+<div class="scr" id="gameOver">
+  <div class="go-t" id="goTitle">Time's Up.</div>
+  <div class="go-s" id="goMsg">The disciplinary hearing went ahead at 9 AM.<br>Kavya had no way to defend herself.<br><br>The deepfake was never exposed.<br>They won this round.</div>
+  <button class="go-btn" onclick="location.reload()">Try Again</button>
+</div>
+
+<!-- WIN -->
+<div class="scr" id="winScene">
+  <div class="ws" id="ws0">The door clicks open.</div>
+  <div class="ws" id="ws1">You run. Department head's office. Third floor.</div>
+  <div class="ws acc" id="ws2">You show everything &mdash; the tells, the thesis, the number.</div>
+  <div class="ws" id="ws3">He watches the video twice. Very carefully.</div>
+  <div class="ws" id="ws4">"This is not her," he says quietly.</div>
+  <div class="ws grn" id="ws5">The hearing is cancelled.</div>
+  <div class="ws" id="ws6">You leave a note under Kavya's door.</div>
+  <div class="ws acc" id="ws7">"The video was fake. Don't delete anything. &mdash; Sam"</div>
+  <div class="ws" id="ws8">You walk back down the corridor. It's quiet.</div>
+  <div class="ws" id="ws9">Prof. Menon's phone buzzes in your pocket.</div>
+  <div class="ws red" id="ws10">Message from R: "They know someone is looking. Be careful."</div>
+  <button class="ws-btn" id="wsBtn" onclick="window.location.href='chapter3.html'">&mdash; Chapter 3 &mdash;</button>
+</div>
+
+<script>
+// ═══ STATE ═══
+var G = {
+  timerSec: 300, timerRunning: false, lives: 3,
+  escCode: '2847', escEntry: '',
+  ev: { video: false, thesis: false, voice: false, number: false },
+  tells: [], quizDone: false, quizIdx: 0, quizRes: [], currentTab: 0
+};
+var timerInt = null;
+
+// ═══ UTILS ═══
+function startGame(){show('hallway');runHallway();}
+function show(id) {
+  document.querySelectorAll('.scr').forEach(function(s) { s.classList.remove('on'); });
+  var el = document.getElementById(id);
+  if (el) el.classList.add('on');
+}
+function setPhase(t) {
+  var el = document.getElementById('hudPh');
+  if (el) el.textContent = t;
+}
+
+// ═══ NAR ═══
+var nQ = [], nR = false;
+function nar(t, h) {
+  h = h || '';
+  nQ.push({ t: t, h: h });
+  if (!nR) runNar();
+}
+function runNar() {
+  if (!nQ.length) { nR = false; return; }
+  nR = true;
+  var item = nQ.shift();
+  var el = document.getElementById('nartxt');
+  var hl = document.getElementById('narhint');
+  if (el) { el.style.opacity = '0'; setTimeout(function() { el.innerHTML = item.t; el.style.opacity = '1'; }, 180); el.style.transition = 'opacity .2s'; }
+  if (hl) hl.textContent = item.h;
+  setTimeout(runNar, 3800);
+}
+
+// ═══ TIMER ═══
+function startTimer() {
+  if (G.timerRunning) return;
+  G.timerRunning = true;
+  document.getElementById('hud').classList.add('on');
+  document.getElementById('nar').classList.add('on');
+  timerInt = setInterval(function() {
+    G.timerSec--;
+    renderTimer();
+    if (G.timerSec <= 0) { clearInterval(timerInt); doGameOver('time'); }
+    else if (G.timerSec === 120) nar('Two minutes left. Focus.', 'find escape code');
+    else if (G.timerSec === 60) nar('One minute. Move now.', 'go to the door');
+  }, 1000);
+}
+function renderTimer() {
+  var m = Math.floor(G.timerSec / 60), s = G.timerSec % 60;
+  var el = document.getElementById('timer');
+  if (!el) return;
+  el.textContent = m + ':' + (s < 10 ? '0' : '') + s;
+  el.className = 'timer' + (G.timerSec <= 60 ? ' crit' : G.timerSec <= 120 ? ' warn' : '');
+}
+function penalise() {
+  G.lives--;
+  G.timerSec = Math.max(1, G.timerSec - 60);
+  renderTimer();
+  for (var i = 0; i < 3; i++) {
+    var lf = document.getElementById('l' + i);
+    if (lf) lf.className = 'lf' + (i >= G.lives ? ' lost' : '');
+  }
+  nar('Wrong. -60 seconds. Look at the evidence again.', 'think carefully');
+  if (G.lives <= 0) { clearInterval(timerInt); setTimeout(function() { doGameOver('lives'); }, 700); }
+}
+
+// ═══ HALLWAY ═══
+function showBub(id, d, cls) {
+  setTimeout(function() {
+    var e = document.getElementById(id);
+    if (!e) return;
+    e.className = 'bub show' + (cls ? ' ' + cls : '');
+  }, d);
+}
+function samSay(t, d) {
+  setTimeout(function() {
+    var e = document.getElementById('sbSam');
+    if (!e) return;
+    e.textContent = t; e.className = 'bub show';
+    setTimeout(function() { e.classList.remove('show'); }, 2900);
+  }, d);
+}
+function kavSay(t, d) {
+  setTimeout(function() {
+    var e = document.getElementById('sbKav');
+    if (!e) return;
+    e.textContent = t; e.className = 'bub ang show';
+    setTimeout(function() { e.classList.remove('show'); }, 3000);
+  }, d);
+}
+function runHallway() {
+  // Force load and play hallway video with sound (user clicked Begin = valid gesture)
+  var hwv = document.getElementById('hwVid');
+  if (hwv) {
+    hwv.load();
+    hwv.muted = false;
+    hwv.volume = 0.55;
+    setTimeout(function() {
+      hwv.play().catch(function() {
+        hwv.muted = true;
+        hwv.play().catch(function(){});
+      });
+    }, 100);
+  }
+  showBub('sb1', 500); showBub('sb2', 1400); showBub('sb3', 2400, 'ang'); showBub('sb4', 3400, 'wsp');
+  samSay('Wait... is that Kavya in that video??', 4400);
+  samSay('Something feels really wrong.', 6900);
+  setTimeout(function() { var k = document.getElementById('kavHW'); if (k) k.style.left = '27%'; }, 8500);
+  kavSay('SAM! Please - you have to help me.', 9100);
+  samSay('Kavya? What is happening?', 11000);
+  kavSay('That video is NOT me. I swear on everything.', 12400);
+  samSay('Okay - come here. Not in the corridor.', 14200);
+  kavSay('Room 204 is open. Follow me now.', 15400);
+  setTimeout(toKavScene, 17000);
+}
+function toKavScene() {
+  // Stop hallway video
+  var hwv = document.getElementById('hwVid');
+  if (hwv) { hwv.pause(); hwv.muted = true; }
+  var hw = document.getElementById('hallway');
+  if (hw) { hw.style.transition = 'opacity .5s'; hw.style.opacity = '0'; }
+  setTimeout(function() { show('kavscene'); runKavDlg(); }, 500);
+}
+
+// ═══ DIALOGUE ═══
+var DIALOGUE = [
+  { who: 'KAVYA', col: '#ff6060', t: "Sam. Look at me. I need you to actually look at me. That video is NOT me." },
+  { who: 'SAM', col: '#6699ff', t: "I believe you. But the whole department just watched it. It looked... convincing." },
+  { who: 'KAVYA', col: '#ff6060', t: "That's the problem. It's supposed to look convincing. My face. My voice. Not my words. Not my confession." },
+  { who: 'SAM', col: '#6699ff', t: "How is that even possible? How do you fake someone's voice AND face that accurately?" },
+  { who: 'KAVYA', col: '#ff6060', t: "It's called a deepfake. AI takes your existing photos and videos - lectures, social media, anything - and learns to generate your face on a different video." },
+  { who: 'SAM', col: '#6699ff', t: "And the voice? That also sounds exactly like you." },
+  { who: 'KAVYA', col: '#ff6060', t: "Voice cloning. They trained an AI on my lecture recordings. Hours of my voice. That's all it takes - 3 minutes of audio is enough to replicate a person's voice completely." },
+  { who: 'SAM', col: '#6699ff', t: "Who? Who would do this to you?" },
+  { who: 'KAVYA', col: '#ff6060', t: "Whoever is trying to silence Prof. Menon's research. I was helping her. They know that. This is how they shut me up - destroy my academic record." },
+  { who: 'SAM', col: '#6699ff', t: "Okay. We need proof. Real proof. Where's your laptop?" },
+  { who: 'KAVYA', col: '#ff6060', t: "Right there. The video file is on it. Also my actual thesis. And there's a voice note that brought me here tonight... Sam, it sounded exactly like Prof. Menon. But she's been missing since yesterday." },
+  { who: 'SAM', col: '#6699ff', t: "Wait - the voice note was also fake?" },
+  { who: 'KAVYA', col: '#ff6060', t: "I think so. It's how they got me alone. And now -" },
+  { who: 'SYSTEM', col: 'rgba(255,80,80,.8)', t: "[ The door handle rattles. A lock clicks from outside. Someone just sealed the room. ]" },
+  { who: 'KAVYA', col: '#ff6060', t: "They locked us in. Sam - the hearing is 9 AM. We have minutes to find something before this is over. Please. There is NO other way." }
+];
+var dlgIdx = 0;
+function runKavDlg() { dlgIdx = 0; renderDlg(); }
+function renderDlg() {
+  if (dlgIdx >= DIALOGUE.length) { toRoom(); return; }
+  var d = DIALOGUE[dlgIdx];
+  var sp = document.getElementById('dlgSp');
+  var tx = document.getElementById('dlgTx');
+  var ct = document.getElementById('dlgCt');
+  var bt = document.getElementById('dlgBtn');
+  if (sp) { sp.textContent = d.who; sp.style.color = d.col; }
+  if (tx) tx.textContent = d.t;
+  if (ct) ct.textContent = (dlgIdx + 1) + ' / ' + DIALOGUE.length;
+  if (bt) bt.textContent = (dlgIdx === DIALOGUE.length - 1) ? 'Begin Investigation \u2192' : 'Next \u2192';
+}
+function advanceDlg() { dlgIdx++; renderDlg(); }
+
+// ═══ TO ROOM ═══
+function toRoom() {
+  // Stop all background videos when entering investigation room
+  document.querySelectorAll('video').forEach(function(v) {
+    if (v.id !== 'mainVid') { v.pause(); v.muted = true; }
+  });
+  document.querySelectorAll('.scr').forEach(function(s) { s.classList.remove('on'); });
+  document.getElementById('lp').style.display = 'none';
+  var rm = document.getElementById('roomscene');
+  rm.classList.add('on');
+  document.getElementById('evPanel').style.display = 'block';
+  document.getElementById('hud').classList.add('on');
+  document.getElementById('nar').classList.add('on');
+  startTimer();
+  nar('Locked in. 5 minutes to prove the video is fake before the hearing.', 'click the laptop');
+  setPhase('Find evidence');
+  updateEv();
+  setTimeout(function() { rdlg('rdKav', "The laptop is right there. Video file, my thesis - everything.", 0, 3500); }, 800);
+  setTimeout(function() { rdlg('rdSam', "On it. Don't worry.", 3200, 2500); }, 800);
+}
+function rdlg(id, t, d, dur) {
+  setTimeout(function() {
+    var e = document.getElementById(id);
+    if (!e) return;
+    e.textContent = t; e.classList.add('show');
+    setTimeout(function() { e.classList.remove('show'); }, dur || 3000);
+  }, d || 0);
+}
+
+// ═══ EVIDENCE ═══
+function updateEv() {
+  var rows = [
+    { id: 'evr0', label: 'Video tells', key: 'video' },
+    { id: 'evr1', label: 'Original thesis', key: 'thesis' },
+    { id: 'evr2', label: 'Fake voice note', key: 'voice' },
+    { id: 'evr3', label: 'Wrong number', key: 'number' }
+  ];
+  rows.forEach(function(r) {
+    var el = document.getElementById(r.id);
+    if (!el) return;
+    var done = G.ev[r.key];
+    el.className = 'ev-r' + (done ? ' ok' : '');
+    el.innerHTML = '<div class="ev-d"></div>' + r.label + (done ? ' \u2713' : '');
+  });
+  var c = Object.values(G.ev).filter(Boolean).length;
+  if (c >= 3 && !G.quizDone) nar('Evidence collected. Open the Evidence tab to identify the deepfake method.', 'Evidence tab');
+}
+
+// ═══ LAPTOP ═══
+function openLaptop() {
+  var lp = document.getElementById('lp');
+  lp.style.cssText = 'position:fixed;inset:42px 0 56px;z-index:200;display:flex;flex-direction:column;background:#0c0c16';
+  switchTab(G.currentTab);
+}
+function closeLaptop() {
+  document.getElementById('lp').style.display = 'none';
+}
+function switchTab(i) {
+  G.currentTab = i;
+  for (var j = 0; j < 4; j++) {
+    var t = document.getElementById('t' + j);
+    if (t) t.className = 'lp-tab' + (j === i ? ' a' : '');
+  }
+  var body = document.getElementById('lpBody');
+  if (!body) return;
+  if (i === 0) tabVideo(body);
+  else if (i === 1) tabThesis(body);
+  else if (i === 2) tabVoice(body);
+  else tabEvidence(body);
+}
+
+// ═══ VIDEO TAB ═══
+function openVidOverlay() {
+  var ov = document.getElementById('vidOverlay');
+  if (ov) ov.classList.add('on');
+  var vid = document.getElementById('mainVid');
+  if (vid) {
+    vid.muted = false;
+    vid.volume = 0.8;
+    vid.currentTime = 0;
+    vid.play().catch(function() { vid.muted = true; vid.play().catch(function(){}); });
+  }
+}
+function closeVidOverlay() {
+  var ov = document.getElementById('vidOverlay');
+  if (ov) ov.classList.remove('on');
+  var vid = document.getElementById('mainVid');
+  if (vid) { vid.pause(); vid.currentTime = 0; vid.muted = true; }
+}
+var TELLS = [
+  { id: 'eyes', label: '\uD83D\uDC41 Analyze Eye Movement', msg: 'Eye blink anomaly \u2014 the blink timing is unnaturally regular, repeating at exact intervals. Real eyes blink randomly. This is a neural network artifact.' },
+  { id: 'mouth', label: '\uD83D\uDC44 Analyze Lip Sync', msg: 'Lip-sync offset \u2014 mouth movements are 2-3 frames ahead of the audio. This misalignment is a classic GAN deepfake artifact.' },
+  { id: 'light', label: '\uD83D\uDCA1 Analyze Lighting', msg: 'Lighting mismatch \u2014 the face has two light sources but the room has one. AI face generation fails at consistent environmental lighting.' }
+];
+function tabVideo(body) {
+  var done = G.ev.video;
+  // ─ Fullscreen player card ─
+  var html = '<div style="background:rgba(255,59,48,.06);border:1px solid rgba(255,59,48,.18);border-radius:10px;overflow:hidden;margin-bottom:12px">'
+    + '<div style="position:relative;cursor:pointer;background:#000" onclick="openVidOverlay()">'
+    + '<div id="tabVidHolder" style="width:100%;aspect-ratio:16/9;overflow:hidden;display:flex;align-items:center;justify-content:center;background:#0a0a0a"></div>'
+    + '<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.35)">'
+    + '<div style="width:56px;height:56px;border-radius:50%;background:rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;font-size:22px;backdrop-filter:blur(4px);border:1px solid rgba(255,255,255,.2)">&#9654;</div>'
+    + '</div>'
+    + '<div style="position:absolute;bottom:0;left:0;right:0;background:rgba(0,0,0,.8);padding:6px 10px;font-size:10px;color:#fff;font-family:Courier New,monospace"><span style="color:#ff4444">&#9679;</span> kavya_confession.mp4 &nbsp;&middot;&nbsp; 0:14</div>'
+    + '</div>'
+    + '<div style="padding:10px 12px;display:flex;align-items:center;justify-content:space-between">'
+    + '<div style="font-size:11px;color:rgba(255,80,80,.7);font-family:Courier New,monospace;letter-spacing:1px">&#9888; Something is wrong in this video</div>'
+    + '<div onclick="openVidOverlay()" style="font-size:11px;color:#0a84ff;cursor:pointer;font-family:Courier New,monospace;border:1px solid rgba(10,132,255,.3);padding:5px 12px;border-radius:4px">Watch &rarr;</div>'
+    + '</div></div>';
+
+  // ─ Spot the fake state ─
+  if (!done) {
+    html += '<div style="background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:8px;padding:14px;text-align:center">'
+      + '<div style="font-size:13px;color:rgba(255,255,255,.6);font-family:Georgia,serif;font-style:italic;margin-bottom:10px">Watch the video above, then identify what\'s wrong with it.</div>'
+      + '<div onclick="openSpotQuiz()" style="background:rgba(255,59,48,.12);border:1px solid rgba(255,59,48,.25);border-radius:8px;padding:12px;cursor:pointer;font-size:12px;color:rgba(255,80,60,.85);font-family:Courier New,monospace;letter-spacing:1px;transition:all .2s">&#128269; Spot the Anomalies &rarr;</div>'
+      + '</div>';
+  } else {
+    html += '<div style="background:rgba(48,209,88,.08);border:1px solid rgba(48,209,88,.2);border-radius:8px;padding:12px;text-align:center;font-size:12px;color:rgba(48,209,88,.8);font-family:Courier New,monospace">\u2713 All anomalies found \u2014 open Thesis tab</div>';
+    html += '<div id="tellsList" style="margin-top:10px"></div>';
+  }
+
+  body.innerHTML = html;
+  // Inject video into placeholder (small preview in tab)
+  var vh = document.getElementById('tabVidHolder');
+  if (vh) {
+    var vid = document.createElement('video');
+    vid.autoplay = true; vid.loop = true; vid.muted = true; vid.playsInline = true;
+    vid.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block';
+    var src = document.createElement('source');
+    src.src = 'chapter2_deepfake.mp4'; src.type = 'video/mp4';
+    vid.appendChild(src); vh.appendChild(vid);
+    vid.play().catch(function(){});
+  }
+  // Wire click handlers
+  body.querySelectorAll('[data-tid]').forEach(function(btn) {
+    btn.addEventListener('click', function() { foundTell(btn.getAttribute('data-tid'), btn); });
+  });
+  // Re-render found items
+  G.tells.forEach(function(id) {
+    addFindCard(id);
+  });
+}
+function foundTell(id, btn) {
+  if (G.tells.indexOf(id) >= 0) return;
+  G.tells.push(id);
+  if (btn) {
+    btn.className = 'btn-green done';
+    var t = null;
+    for (var i = 0; i < TELLS.length; i++) { if (TELLS[i].id === id) { t = TELLS[i]; break; } }
+    if (t) btn.textContent = '\u2713 Done \u2014 ' + t.label;
+  }
+  var tc = document.getElementById('tc');
+  if (tc) tc.textContent = G.tells.length;
+  addFindCard(id);
+  if (G.tells.length >= 3) {
+    G.ev.video = true;
+    updateEv();
+    nar('All 3 anomalies found. This video is AI-generated. Open the Thesis tab.', 'Thesis tab');
+    tabVideo(document.getElementById('lpBody'));
+  }
+}
+function addFindCard(id) {
+  var li = document.getElementById('tellsList');
+  if (!li) return;
+  var msg = '';
+  for (var i = 0; i < TELLS.length; i++) { if (TELLS[i].id === id) { msg = TELLS[i].msg; break; } }
+  var d = document.createElement('div');
+  d.className = 'find-card';
+  d.textContent = '\u2713 ' + msg;
+  li.appendChild(d);
+}
+
+// ═══ THESIS TAB ═══
+function tabThesis(body) {
+  G.ev.thesis = true;
+  updateEv();
+  body.innerHTML = '<div style="font-size:11px;color:rgba(255,255,255,.38);margin-bottom:10px;line-height:1.7;font-family:Arial,sans-serif">Kavya\'s actual submitted thesis. Compare with what she "confessed" to.</div>'
+    + '<div class="doc"><h1>Federated Learning for Privacy-Preserving Educational Analytics</h1>'
+    + '<h2>Kavya N. &middot; CS Year 4 &middot; Submitted October 10, 2024 &middot; Supervisor: Prof. A. Menon</h2>'
+    + '<p>This paper presents a novel framework for applying federated learning in educational environments, ensuring student data remains on-device while enabling meaningful analytics.</p>'
+    + '<p>The proposed architecture (FedEdu-v1) was developed and tested using synthetic datasets <strong>generated entirely by the author</strong>. Primary data collection was conducted between August&ndash;September 2024 using original experimental methods.</p>'
+    + '<p>Section 3 introduces a differential privacy mechanism adapted from McMahan et al. (2017), with specific modifications for low-resource campus WiFi environments. All adaptations are original contributions.</p>'
+    + '<p style="font-style:italic;color:#777;font-size:10px">In the video, Kavya "confesses" to copying from online sources. This thesis shows 96% original work with full citations. The confession describes work she never did.</p>'
+    + '<div class="doc-stamp">\u2713 ORIGINALITY: 96% &middot; Submitted UniCheck Oct 10 &middot; No matches flagged</div></div>';
+  nar('The thesis is completely original. The "confession" describes work she never did.', 'Voice Note tab next');
+}
+
+// ═══ VOICE NOTE TAB ═══
+function tabVoice(body) {
+  var bars = '';
+  for (var i = 0; i < 36; i++) {
+    bars += '<div class="vn-bar" style="width:3px;height:' + (Math.floor(Math.random() * 16) + 5) + 'px"></div>';
+  }
+  var played = G.ev.voice;
+  var html = '<div style="font-size:11px;color:rgba(255,255,255,.38);margin-bottom:10px;line-height:1.7;font-family:Arial,sans-serif">A voice note sent to Kavya at 8:31 PM, appearing to be from Prof. Arya Menon. This is what brought her to Room 204 tonight.</div>'
+    + '<div class="vn-card">'
+    + '<div style="width:34px;height:34px;border-radius:50%;background:' + (played ? 'rgba(48,209,88,.3)' : '#0a84ff') + ';display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;font-family:Arial,sans-serif">' + (played ? '\u2713' : '&#9654;') + '</div>'
+    + '<div class="vn-wave">' + bars + '</div>'
+    + '<div class="vn-lbl">Prof. Menon<br>0:11 &middot; WhatsApp &middot; 8:31 PM' + (played ? '<br><span style="color:rgba(48,209,88,.6)">\u2713 analysed</span>' : '') + '</div>'
+    + '</div>'
+    + (!played ? '<button id="playVNBtn" style="width:100%;padding:11px;background:rgba(10,132,255,.12);border:1px solid rgba(10,132,255,.25);border-radius:8px;color:#0a84ff;font-size:12px;cursor:pointer;font-family:Arial,sans-serif;margin-bottom:10px">&#9654; Play Voice Note (11 seconds)</button>' : '')
+    + '<div id="vnExtra" style="display:' + (played ? 'block' : 'none') + '">'
+    + '<div style="background:#161626;border-radius:8px;padding:11px;margin-bottom:10px;font-size:12px;color:rgba(255,255,255,.65);font-style:italic;line-height:1.75;font-family:Georgia,serif">"Kavya, it\'s me. Come to Room 204 tonight &mdash; don\'t tell anyone. It\'s about the Eduflex research. Important."</div>'
+    + '<div class="warn-box"><strong>This voice note is fabricated.</strong><br><br>Prof. Menon has been missing since October 16th &mdash; over 24 hours before this was sent. Her voice was cloned using AI trained on her public lecture recordings. Modern voice synthesis needs as little as 3 minutes of audio.</div>'
+    + '<div style="background:#161626;border-radius:8px;padding:11px;margin-bottom:8px">'
+    + '<div style="font-size:9px;color:rgba(255,159,10,.5);font-family:Courier New,monospace;letter-spacing:1px;margin-bottom:3px">SENDER NUMBER (WhatsApp)</div>'
+    + '<div style="font-size:13px;font-family:Courier New,monospace;color:rgba(255,80,60,.85)">+91 98765 4<span style="background:rgba(255,59,48,.25);padding:0 3px;border-radius:2px">3</span>210</div>'
+    + '<div style="font-size:9px;color:rgba(255,159,10,.5);font-family:Courier New,monospace;letter-spacing:1px;margin-top:8px;margin-bottom:3px">PROF. MENON\'S ACTUAL NUMBER</div>'
+    + '<div style="font-size:13px;font-family:Courier New,monospace;color:rgba(48,209,88,.85)">+91 98765 4<span style="background:rgba(48,209,88,.18);padding:0 3px;border-radius:2px">1</span>210</div>'
+    + '<div style="font-size:10px;color:rgba(255,80,60,.65);margin-top:8px;font-family:Arial,sans-serif">One digit different. At 8:30 PM in a panic, you check the name &mdash; not every digit.</div>'
+    + '</div></div>';
+  body.innerHTML = html;
+  var btn = document.getElementById('playVNBtn');
+  if (btn) {
+    btn.addEventListener('click', function() { playVN(btn); });
+  }
+}
+function playVN(btn) {
+  if (G.ev.voice) return;
+  if (btn) { btn.disabled = true; btn.textContent = '\u23F8 Playing... (wait 11 seconds)'; btn.style.opacity = '.6'; }
+  nar('Playing voice note...', 'wait 11 seconds');
+  setTimeout(function() {
+    G.ev.voice = true;
+    G.ev.number = true;
+    updateEv();
+    var body = document.getElementById('lpBody');
+    if (body && G.currentTab === 2) tabVoice(body);
+    nar('The voice note was sent after Prof. Menon disappeared. The number is one digit off.', 'check Evidence tab');
+  }, 11000);
+}
+
+// ═══ EVIDENCE TAB ═══
+function tabEvidence(body) {
+  var c = Object.values(G.ev).filter(Boolean).length;
+  var html = '<div style="font-size:11px;color:rgba(255,255,255,.38);margin-bottom:12px;line-height:1.7;font-family:Arial,sans-serif">Compile the evidence. Prove the video is a deepfake and explain exactly how it was made.</div>'
+    + '<div class="ev-card"><div class="ec-l">Video anomalies</div><div class="ec-v ' + (G.ev.video ? 'g' : 'b') + '">' + (G.ev.video ? '\u2713 Eye blink irregularity \u00B7 Lip-sync offset \u00B7 Lighting mismatch found' : '\u2717 Not found \u2014 inspect the Video tab') + '</div></div>'
+    + '<div class="ev-card"><div class="ec-l">Original thesis</div><div class="ec-v ' + (G.ev.thesis ? 'g' : 'b') + '">' + (G.ev.thesis ? '\u2713 96% original, Oct 10. Confession doesn\'t match actual work.' : '\u2717 Not checked \u2014 open Thesis tab') + '</div></div>'
+    + '<div class="ev-card"><div class="ec-l">Voice note analysis</div><div class="ec-v ' + (G.ev.voice ? 'g' : 'b') + '">' + (G.ev.voice ? '\u2713 Sent after Prof. Menon disappeared. Voice cloned from public lectures.' : '\u2717 Not analysed \u2014 open Voice Note tab') + '</div></div>'
+    + '<div class="ev-card"><div class="ec-l">Sender number</div><div class="ec-v ' + (G.ev.number ? 'g' : 'b') + '">' + (G.ev.number ? '\u2713 One digit off: 43210 vs 41210. Classic social engineering.' : '\u2717 Check the Voice Note tab') + '</div></div>';
+  if (c >= 4 && !G.quizDone) {
+    html += '<div class="qt-box" id="quizTrigger"><div class="qt-t">\uD83E\uDDE0 Identify the deepfake method</div><div class="qt-s">Answer 3 questions. Wrong answer = \u221260 seconds from timer.</div></div>';
+  }
+  if (G.quizDone) {
+    html += '<div style="background:rgba(48,209,88,.07);border:1px solid rgba(48,209,88,.2);border-radius:8px;padding:12px;text-align:center;font-size:12px;color:rgba(48,209,88,.8);font-family:Courier New,monospace;margin-top:10px">\u2713 Evidence complete \u2014 go to the door and enter the warden code</div>';
+  }
+  if (c < 4) {
+    html += '<div style="text-align:center;font-size:11px;color:rgba(255,255,255,.18);font-family:Courier New,monospace;padding:12px">' + c + '/4 evidence pieces found<br>check all tabs</div>';
+  }
+  body.innerHTML = html;
+  var qt = document.getElementById('quizTrigger');
+  if (qt) qt.addEventListener('click', startQuiz);
+}
+
+// ═══ QUIZ ═══
+var QS = [
+  { q: "The video shows Kavya confessing. You found eye anomalies and mouth sync errors. What technology was used to generate her face?",
+    opts: [
+      { t: "A professional actor was hired who resembles Kavya, filmed in similar lighting.", c: false, f: "No \u2014 the face IS Kavya's. The anomalies you found are neural network artifacts, not acting imperfections." },
+      { t: "AI face-swap technology (GAN-based deepfakes) used Kavya's existing photos and lecture videos to map her face onto generated video.", c: true, f: "Correct. GANs learn a person's facial geometry from existing images. Kavya's lecture recordings and ID photos were enough. The blink anomaly and lighting mismatch are typical GAN artifacts." },
+      { t: "Kavya actually recorded this herself and is now lying about it.", c: false, f: "The three technical anomalies \u2014 eye blink pattern, lip-sync offset, and lighting inconsistency \u2014 are signatures of neural network generation, not genuine recordings." },
+      { t: "The video was carefully edited frame-by-frame in video editing software.", c: false, f: "Frame-by-frame face-swapping takes weeks and looks different. These artifacts are specific to AI neural network generation." }
+    ]
+  },
+  { q: "The voice note sounded exactly like Prof. Menon. She had no role in creating it. How was her voice replicated?",
+    opts: [
+      { t: "Someone secretly recorded Prof. Menon before she disappeared and used that audio.", c: false, f: "Voice cloning doesn't need secret recordings. Hours of her voice were already publicly available in lecture videos." },
+      { t: "AI voice cloning software was trained on Prof. Menon's publicly available lecture recordings, requiring as little as 3 minutes of audio to replicate her voice.", c: true, f: "Exactly. Modern voice synthesis can replicate anyone's voice from publicly available recordings. Prof. Menon had years of lecture videos online. No secret recording needed." },
+      { t: "A voice actor who sounded similar to Prof. Menon was hired to record the message.", c: false, f: "A voice actor cannot replicate unique vocal characteristics \u2014 specific pitch, rhythm, accent, inflection \u2014 with this accuracy. This is clearly synthesised." },
+      { t: "The university's recording system was hacked to access private voice data.", c: false, f: "Possible but unnecessary. Her voice was already publicly available. Cloning from public audio is simpler and harder to trace." }
+    ]
+  },
+  { q: "Why was the sender's number only ONE digit different from Prof. Menon's real number?",
+    opts: [
+      { t: "It was an accident \u2014 the attacker typed the wrong number by mistake.", c: false, f: "This is always intentional. A completely random number would immediately look suspicious. One digit off is a deliberate choice." },
+      { t: "It's a social engineering technique \u2014 making a fake number look almost identical to a trusted one so the recipient doesn't verify carefully, especially under urgency.", c: true, f: "Exactly. When you receive an urgent message from your professor, you read the name \u2014 not the full 10-digit number. One digit off exploits this. Always verify urgent requests through a second channel: call the real number, or walk to the person." },
+      { t: "Phone companies assign similar numbers to people in the same area.", c: false, f: "Phone numbers aren't assigned by proximity. This was manufactured deliberately, not coincidental." },
+      { t: "Prof. Menon had two phones and this was her secondary number.", c: false, f: "The university directory lists one number. And Prof. Menon has been missing for over 24 hours \u2014 she couldn't have sent this message." }
+    ]
+  }
+];
+function startQuiz() {
+  G.quizIdx = 0; G.quizRes = [];
+  document.getElementById('quizOv').classList.add('on');
+  renderQ();
+}
+function renderQ() {
+  var q = QS[G.quizIdx];
+  document.getElementById('qNum').textContent = 'Question ' + (G.quizIdx + 1) + ' of ' + QS.length;
+  document.getElementById('qTxt').textContent = q.q;
+  document.getElementById('qFb').className = 'q-fb';
+  document.getElementById('qNext').style.display = 'none';
+  // Progress
+  var prog = '';
+  for (var i = 0; i < QS.length; i++) {
+    prog += '<div class="qpd ' + (i < G.quizIdx ? (G.quizRes[i] ? 'ok' : 'ng') : (i === G.quizIdx ? 'a' : '')) + '"></div>';
+  }
+  document.getElementById('qProg').innerHTML = prog;
+  // Shuffle opts
+  var opts = q.opts.slice().sort(function() { return Math.random() - .5; });
+  var html = '';
+  opts.forEach(function(o, i) {
+    html += '<button class="q-opt" data-correct="' + o.c + '" data-fb="' + encodeURIComponent(o.f) + '">'
+      + '<span class="q-ico">' + String.fromCharCode(65 + i) + '</span>' + o.t + '</button>';
+  });
+  document.getElementById('qOpts').innerHTML = html;
+  document.querySelectorAll('.q-opt').forEach(function(btn) {
+    btn.addEventListener('click', function() { answerQ(btn); });
+  });
+}
+function answerQ(btn) {
+  var correct = btn.getAttribute('data-correct') === 'true';
+  var fb = decodeURIComponent(btn.getAttribute('data-fb'));
+  document.querySelectorAll('.q-opt').forEach(function(o) { o.style.pointerEvents = 'none'; });
+  btn.className = 'q-opt ' + (correct ? 'correct' : 'wrong');
+  btn.querySelector('.q-ico').textContent = correct ? '\u2713' : '\u2717';
+  if (!correct) {
+    penalise();
+    document.querySelectorAll('.q-opt[data-correct="true"]').forEach(function(o) { if (o !== btn) o.className = 'q-opt reveal'; });
+  }
+  G.quizRes[G.quizIdx] = correct;
+  var fbEl = document.getElementById('qFb');
+  if (fbEl) { fbEl.textContent = fb; fbEl.style.color = correct ? 'rgba(48,209,88,.7)' : 'rgba(255,100,80,.7)'; fbEl.className = 'q-fb on'; }
+  var nxt = document.getElementById('qNext');
+  if (nxt) nxt.style.display = 'block';
+}
+function nextQ() {
+  G.quizIdx++;
+  if (G.quizIdx >= QS.length) {
+    document.getElementById('quizOv').classList.remove('on');
+    G.quizDone = true;
+    nar('Evidence complete. You know how it was made. Find the warden code and get out.', 'wall note \u2192 door');
+    setPhase('Escape the room');
+    var body = document.getElementById('lpBody');
+    if (body) tabEvidence(body);
+  } else {
+    renderQ();
+  }
+}
+
+
+// ═══ SPOT-THE-FAKE QUIZ ═══
+// Questions based on real anomalies detected in the actual video:
+// 1. Zero eye blinks in 10.4s (1 frame only, vs natural 2-3 blinks)
+// 2. Face 25 units darker than background + left/right asymmetry of 25.6 units
+// 3. Mouth movement variance constant at ~29 throughout - no natural variation
+var SQ = [
+  {
+    scene: 'Watch the video from start to finish. Count how many times she blinks. A real person blinks 15 to 20 times a minute — about 2 to 3 times in a 10-second clip.',
+    q: 'How many times does she blink in the entire video?',
+    opts: [
+      { t: 'She barely blinks at all — maybe once, if that. The eyes stay wide open the whole time.', c: true,
+        reveal: 'Correct. Analysis of this video found just 1 near-blink event across 311 frames (10.4 seconds). A real person would blink 2-3 times naturally. Deepfake AI struggles to generate realistic blink behavior — the eyes stay unnaturally open and still, a signature of synthetic face generation.' },
+      { t: 'She blinks about 3 times — which is completely normal for a 10-second clip.', c: false,
+        reveal: 'Look again. Count carefully. In this video the eyes stay almost completely still — AI-generated faces are notorious for forgetting to blink naturally.' },
+      { t: 'She blinks too fast — faster than a real person would.', c: false,
+        reveal: 'The opposite is true here. The problem is she barely blinks at all, not that she blinks too fast. Zero blinks in 10 seconds is one of the strongest deepfake indicators.' }
+    ]
+  },
+  {
+    scene: 'Now compare the brightness of her face to the wall and background behind her. Look at the left side of her face, then the right side.',
+    q: 'What do you notice about the lighting on her face compared to everything around her?',
+    opts: [
+      { t: 'Her face is noticeably darker than the background, and the left and right sides of her face are lit differently — like the light source doesn\'t match the room she\'s in.', c: true,
+        reveal: 'Exact match with what the data shows. Measured brightness: face averages 25 units darker than the background, and the left-right asymmetry across the face is 25.6 units. The AI generated her face from a different lighting environment and pasted it in. The room has its own light source — her face was generated with a completely different one.' },
+      { t: 'The lighting looks consistent — her face and the room are lit from the same direction.', c: false,
+        reveal: 'Actually there is a measurable mismatch. The face is significantly darker than the background (25 unit gap), and left/right brightness across the face differs by over 25 units — both signs of AI face insertion from a different scene.' },
+      { t: 'The video is just poorly lit overall — the whole thing is too dark.', c: false,
+        reveal: 'The darkness is selective, not uniform. The background is 25 units brighter than her face — that difference is the tell. If it were just bad lighting, the face and background would be dark together.' }
+    ]
+  },
+  {
+    scene: 'Watch her mouth carefully as she speaks — specifically how it moves between words and during pauses. Real speech has natural rhythm: faster on stressed words, slower or still between phrases.',
+    q: 'What\'s strange about her mouth movement throughout the video?',
+    opts: [
+      { t: 'Her mouth keeps moving at almost exactly the same pace and intensity the whole time — even during what should be pauses. There\'s no natural variation.', c: true,
+        reveal: 'Measured across the entire video, the mouth movement variance stayed at a suspiciously constant level (~29 units) from start to finish. Real speech has dramatic variation — your mouth moves differently for vowels vs consonants, soft vs loud words, and goes still between sentences. This constant mechanical rhythm is a hallmark of AI-generated lip animation.' },
+      { t: 'Her mouth doesn\'t open wide enough for the words she\'s saying.', c: false,
+        reveal: 'Opening size alone isn\'t the tell here. The problem is rhythm — the movement is too consistent, like a machine running at constant speed rather than a person speaking naturally.' },
+      { t: 'She speaks too slowly for a real confession — the lip movement doesn\'t match normal speech speed.', c: false,
+        reveal: 'Speed isn\'t the anomaly. The constancy is. Whether speaking fast or slow, real mouth movement has variation and rhythm. This video\'s mouth moves at nearly identical intensity throughout — a sign of procedurally generated animation.' }
+    ]
+  }
+];
+var sqIdx = 0, sqRes = [];
+function openSpotQuiz() {
+  sqIdx = 0; sqRes = [];
+  document.getElementById('spotQuiz').classList.add('on');
+  renderSQ();
+}
+function renderSQ() {
+  var q = SQ[sqIdx];
+  document.getElementById('sqSub').textContent = 'Clue ' + (sqIdx+1) + ' of ' + SQ.length + ' \u2014 what did you spot?';
+  document.getElementById('sqScene').innerHTML = q.scene;
+  document.getElementById('sqQ').textContent = q.q;
+  document.getElementById('sqReveal').className = 'sq-reveal';
+  document.getElementById('sqReveal').textContent = '';
+  document.getElementById('sqNext').className = 'sq-next';
+  var prog = '';
+  for (var i = 0; i < SQ.length; i++) {
+    prog += '<div class="sqpd ' + (i < sqIdx ? (sqRes[i] ? 'ok' : 'ng') : (i === sqIdx ? 'a' : '')) + '"></div>';
+  }
+  document.getElementById('sqProg').innerHTML = prog;
+  var opts = q.opts.slice().sort(function() { return Math.random() - .5; });
+  var html = '';
+  opts.forEach(function(o, i) {
+    html += '<button class="sq-opt" data-correct="' + o.c + '" data-reveal="' + encodeURIComponent(o.reveal) + '">'
+      + String.fromCharCode(65+i) + '. ' + o.t + '</button>';
+  });
+  document.getElementById('sqOpts').innerHTML = html;
+  document.querySelectorAll('.sq-opt').forEach(function(btn) {
+    btn.addEventListener('click', function() { answerSQ(btn); });
+  });
+}
+function answerSQ(btn) {
+  var correct = btn.getAttribute('data-correct') === 'true';
+  var reveal = decodeURIComponent(btn.getAttribute('data-reveal'));
+  document.querySelectorAll('.sq-opt').forEach(function(o) { o.style.pointerEvents = 'none'; });
+  btn.className = 'sq-opt ' + (correct ? 'right' : 'nope');
+  if (!correct) {
+    penalise();
+    document.querySelectorAll('.sq-opt[data-correct="true"]').forEach(function(o) { o.className = 'sq-opt hint'; });
+  }
+  sqRes[sqIdx] = correct;
+  var rv = document.getElementById('sqReveal');
+  rv.textContent = reveal;
+  rv.className = 'sq-reveal on';
+  rv.style.color = correct ? 'rgba(48,209,88,.7)' : 'rgba(255,100,80,.65)';
+  var sn=document.getElementById('sqNext');sn.className='sq-next on';sn.style.display='block';
+}
+function nextSpotQ() {
+  sqIdx++;
+  if (sqIdx >= SQ.length) {
+    document.getElementById('spotQuiz').classList.remove('on');
+    // Mark video evidence as found
+    G.ev.video = true;
+    G.tells = ['eyes','mouth','light'];
+    updateEv();
+    nar('You spotted all three anomalies. This video is AI-generated. Open the Thesis tab.', 'Thesis tab');
+    var body = document.getElementById('lpBody');
+    if (body && G.currentTab === 0) tabVideo(body);
+  } else {
+    renderSQ();
+  }
+}
+
+// ═══ WALL NOTE ═══
+function showWallNote() {
+  var old = document.getElementById('wnPop');
+  if (old) old.remove();
+  var d = document.createElement('div');
+  d.id = 'wnPop';
+  d.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:9000;display:flex;align-items:center;justify-content:center';
+  d.innerHTML = '<div style="background:#f5f0e0;border-radius:8px;padding:24px;max-width:280px;width:88%;text-align:center;font-family:Georgia,serif">'
+    + '<div style="font-size:11px;color:#888;margin-bottom:14px;font-family:Courier New,monospace;letter-spacing:1px">ROOM 204 &mdash; WALL NOTE</div>'
+    + '<div style="font-size:12px;color:#444;line-height:1.9;margin-bottom:16px">Check the <strong>Voice Note tab</strong><br>on the laptop for clues.<br><hr style="border:none;border-top:1px solid #ddd;margin:12px 0"><em style="font-size:10px;color:#888">[written on back of note]</em></div>'
+    + '<div style="background:#1a1a2e;border-radius:8px;padding:14px;margin-bottom:14px">'
+    + '<div style="font-size:9px;color:rgba(255,215,0,.5);font-family:Courier New,monospace;margin-bottom:6px;letter-spacing:1px">EMERGENCY WARDEN CODE</div>'
+    + '<div style="font-family:Courier New,monospace;font-size:26px;color:#ffd700;letter-spacing:10px;font-weight:700">2847</div>'
+    + '<div style="font-size:9px;color:rgba(255,255,255,.2);font-family:Courier New,monospace;margin-top:6px">Fire safety override &middot; Room 204 door</div>'
+    + '</div>'
+    + '<button id="wnClose" style="background:#0a84ff;color:#fff;border:none;border-radius:6px;padding:10px 24px;font-size:13px;cursor:pointer;font-family:Arial,sans-serif;width:100%">Got it</button>'
+    + '</div>';
+  document.body.appendChild(d);
+  document.getElementById('wnClose').addEventListener('click', function() { d.remove(); });
+}
+
+// ═══ DOOR ═══
+function tryDoor() {
+  if (!G.quizDone) { nar('The door is locked. Find all the evidence first.', 'use the laptop'); return; }
+  document.getElementById('escOv').classList.add('on');
+}
+
+// ═══ ESCAPE ═══
+function epk(k) {
+  if (k === 'del') {
+    if (G.escEntry.length) G.escEntry = G.escEntry.slice(0, -1);
+    document.getElementById('eoErr').textContent = '';
+  } else {
+    if (G.escEntry.length >= 4) return;
+    G.escEntry += k;
+    if (G.escEntry.length === 4) setTimeout(checkCode, 80);
+  }
+  renderDisp();
+}
+function renderDisp() {
+  var d = document.getElementById('eoDisp');
+  if (d) d.textContent = G.escEntry.padEnd(4, '_').split('').join(' ');
+}
+function checkCode() {
+  if (G.escEntry === G.escCode) {
+    clearInterval(timerInt);
+    document.getElementById('escOv').classList.remove('on');
+    var kpl = document.getElementById('kpLight');
+    if (kpl) { kpl.style.background = '#30d158'; kpl.style.boxShadow = '0 0 8px rgba(48,209,88,.6)'; }
+    setTimeout(triggerWin, 900);
+  } else {
+    var err = document.getElementById('eoErr');
+    var disp = document.getElementById('eoDisp');
+    if (err) err.textContent = 'Incorrect code';
+    if (disp) disp.style.color = '#ff3b30';
+    setTimeout(function() {
+      G.escEntry = ''; renderDisp();
+      if (err) err.textContent = '';
+      if (disp) disp.style.color = '#fff';
+    }, 900);
+  }
+}
+
+// ═══ GAME OVER ═══
+function doGameOver(r) {
+  clearInterval(timerInt);
+  document.getElementById('lp').style.display = 'none';
+  if (r === 'lives') document.getElementById('goTitle').textContent = 'Out of chances.';
+  show('gameOver');
+}
+
+// ═══ WIN ═══
+function triggerWin() {
+  saveChapterProgress(2);
+  document.getElementById('hud').classList.remove('on');
+  document.getElementById('nar').classList.remove('on');
+  document.getElementById('lp').style.display = 'none';
+  show('winScene');
+  var beats = [[200,'ws0'],[1100,'ws1'],[2300,'ws2'],[3500,'ws3'],[4700,'ws4'],[5900,'ws5'],[7200,'ws6'],[8500,'ws7'],[10000,'ws8'],[11500,'ws9'],[13000,'ws10']];
+  beats.forEach(function(beat, i) {
+    setTimeout(function() {
+      if (i > 0) { var p = document.getElementById(beats[i-1][1]); if (p) p.classList.add('dim'); }
+      var e = document.getElementById(beat[1]); if (e) e.classList.add('on');
+    }, beat[0]);
+  });
+  setTimeout(function() { var b = document.getElementById('wsBtn'); if (b) b.className = 'ws-btn on'; }, 15000);
+}
+
+// ═══ WIRE UP ALL EVENTS ═══
+
+
+// ── PAUSE SYSTEM ──
+var _paused=false;
+function pauseGame(){
+  if(_paused)return;
+  _paused=true;
+  if(typeof timerInt!=='undefined'&&timerInt)clearInterval(timerInt);
+  if(typeof stopMusic==='function')stopMusic();
+  document.getElementById('pauseModal').classList.add('on');
+}
+function resumeGame(){
+  _paused=false;
+  document.getElementById('pauseModal').classList.remove('on');
+  if(typeof G!=='undefined'&&G.timerRunning&&G.timerSec>0){
+    if(typeof startMusic==='function')startMusic();
+    timerInt=setInterval(function(){
+      G.timerSec--;renderTimer();
+      if(G.timerSec<=0){clearInterval(timerInt);doGameOver();}
+    },1000);
+  }
+}
+function goHomeConfirm(){
+  document.getElementById('pauseModal').classList.remove('on');
+  document.getElementById('pauseModal2').style.display='flex';
+}
+function cancelHome(){
+  document.getElementById('pauseModal2').style.display='none';
+  document.getElementById('pauseModal').classList.add('on');
+}
+document.addEventListener('keydown',function(e){
+  if(e.key==='Escape'){_paused?resumeGame():pauseGame();}
+});
+
+// ── FIREBASE PROGRESS SAVING ──
+(function(){
+  var fbConfig={
+    apiKey:"AIzaSyBMCQ5LNbJKjaMp7KKk7_PXRIcC2d8JpTM",
+    authDomain:"after-the-click.firebaseapp.com",
+    projectId:"after-the-click",
+    storageBucket:"after-the-click.firebasestorage.app",
+    messagingSenderId:"729387240463",
+    appId:"1:729387240463:web:57a7fda5a73aef2bd0677a"
+  };
+  if(!firebase.apps.length) firebase.initializeApp(fbConfig);
+  window._fbAuth = firebase.auth();
+  window._fbDb  = firebase.firestore();
+})();
+
+function saveChapterProgress(chapterNum){
+  if(!window._fbAuth||!window._fbDb) return;
+  var user=window._fbAuth.currentUser;
+  if(!user){ console.log('Guest — progress not saved'); return; }
+  var update={};
+  update['progress.deadSignal.ch'+chapterNum]=true;
+  update['progress.deadSignal.lastCompleted']=chapterNum;
+  update['progress.deadSignal.updatedAt']=firebase.firestore.FieldValue.serverTimestamp();
+  window._fbDb.collection('users').doc(user.uid).update(update)
+    .then(function(){ showProgressSavedToast('Chapter '+chapterNum+' progress saved!'); })
+    .catch(function(e){ console.warn('Progress save failed:',e); });
+}
+
+function showProgressSavedToast(msg){
+  var t=document.getElementById('progressToast');
+  if(!t){
+    t=document.createElement('div');t.id='progressToast';
+    t.style.cssText='position:fixed;bottom:72px;left:50%;transform:translateX(-50%) translateY(60px);'
+      +'background:#0d2a18;border:1px solid rgba(0,200,120,.35);border-radius:8px;'
+      +'padding:10px 20px;font-size:11px;color:rgba(0,220,140,.9);font-family:Courier New,monospace;'
+      +'letter-spacing:1px;z-index:10000;transition:transform .35s cubic-bezier(.34,1.56,.64,1);'
+      +'white-space:nowrap;box-shadow:0 8px 30px rgba(0,0,0,.6);pointer-events:none';
+    document.body.appendChild(t);
+  }
+  t.textContent='✓  '+msg;
+  t.style.transform='translateX(-50%) translateY(0)';
+  setTimeout(function(){t.style.transform='translateX(-50%) translateY(60px)';},3000);
+}
+</script>
+
+<!-- PAUSE MODAL -->
+<div id="pauseModal">
+  <div class="pm-box">
+    <div class="pm-title">Game paused</div>
+    <div class="pm-big">&#9646;&#9646;</div>
+    <button class="pm-btn pm-continue" onclick="resumeGame()">&#9654; Continue</button>
+    <button class="pm-btn pm-home" onclick="goHomeConfirm()">&#8962; Return to Home</button>
+    <div class="pm-sub">Your progress in this chapter<br>will not be saved if you leave.</div>
+  </div>
+</div>
+<div id="pauseModal2" style="position:fixed;inset:0;z-index:10000;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.88);backdrop-filter:blur(10px)">
+  <div class="pm-box">
+    <div class="pm-title">Are you sure?</div>
+    <div style="font-size:22px;color:#fff;margin-bottom:14px">Return to Home?</div>
+    <div style="font-size:12px;color:rgba(255,255,255,.45);font-family:Georgia,serif;font-style:italic;margin-bottom:22px;line-height:1.7">Your progress in this chapter will be lost. You can replay anytime from the platform.</div>
+    <button class="pm-btn pm-home" onclick="window.location.href='index.html'">Yes, go home</button>
+    <button class="pm-btn pm-continue" onclick="cancelHome()">No, keep playing</button>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DEAD SIGNAL — Chapter 4: Ghost in the Wire</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:Georgia,serif;color:#fff}
+.scr{position:fixed!important;inset:0!important;display:none;flex-direction:column;overflow:hidden}
+.scr.on{display:flex!important;flex-direction:column!important;position:fixed!important;inset:0!important}
+#hud{position:fixed;top:0;left:0;right:0;height:42px;background:rgba(0,0,0,.92);border-bottom:1px solid rgba(255,255,255,.06);display:none;align-items:center;justify-content:space-between;padding:0 18px;z-index:500}
+#hud.on{display:flex}
+.hud-l{font-size:10px;color:rgba(255,255,255,.22);letter-spacing:2px;text-transform:uppercase;font-family:'Courier New',monospace}
+.timer{font-family:'Courier New',monospace;font-size:22px;color:#fff;letter-spacing:3px;transition:color .3s}
+.timer.warn{color:#ff9f0a;animation:tp 1s ease infinite}
+.timer.crit{color:#ff3b30;animation:tp .5s ease infinite}
+@keyframes tp{0%,100%{opacity:1}50%{opacity:.3}}
+.lives{display:flex;gap:5px}
+.lf{width:9px;height:9px;border-radius:50%;background:rgba(255,159,10,.85)}
+.lf.lost{background:rgba(255,59,48,.2)}
+.hud-ph{font-size:10px;color:rgba(255,255,255,.2);font-family:'Courier New',monospace;letter-spacing:1px}
+#nar{position:fixed;bottom:0;left:0;right:0;background:rgba(0,0,0,.94);border-top:1px solid rgba(255,255,255,.04);padding:11px 18px 13px;display:none;align-items:center;gap:12px;z-index:400;min-height:56px}
+#nar.on{display:flex}
+#nartxt{font-size:13px;color:rgba(245,240,232,.6);line-height:1.65;font-style:italic;flex:1}
+#nartxt em{color:rgba(255,159,10,.85);font-style:normal}
+#narhint{font-size:10px;color:rgba(255,255,255,.14);font-family:'Courier New',monospace;text-align:right;flex-shrink:0;max-width:120px;line-height:1.5}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.15}}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes scanline{0%{top:-10%}100%{top:110%}}
+@keyframes glitch{0%,95%,100%{transform:none;filter:none}96%{transform:translateX(3px);filter:hue-rotate(90deg)}97%{transform:translateX(-2px)}98%{filter:saturate(0) brightness(1.5)}}
+
+/* TITLE */
+#titlescr{display:flex!important;flex-direction:column!important;background:#000;align-items:center!important;justify-content:center!important;gap:8px!important}
+.tc-btn{border:1px solid rgba(255,255,255,.25);padding:12px 36px;font-size:12px;color:rgba(255,255,255,.6);letter-spacing:3px;text-transform:uppercase;cursor:pointer;background:transparent;font-family:Georgia,serif;transition:all .2s;margin-top:20px}
+.tc-btn:hover{color:#fff;border-color:#fff;background:rgba(255,255,255,.05)}
+
+/* CUTSCENE */
+#cutscene{background:#000;align-items:center;justify-content:center;position:relative}
+.cut-phone{width:260px;background:#0d0d14;border-radius:28px;border:5px solid #1a1a24;box-shadow:0 0 80px rgba(80,120,255,.1),0 40px 100px rgba(0,0,0,.9);overflow:hidden;opacity:0;transform:translateY(30px);transition:opacity .8s,transform .8s}
+.cut-phone.show{opacity:1;transform:translateY(0)}
+.phone-notch{height:24px;background:#0d0d14;display:flex;align-items:flex-end;justify-content:center;padding-bottom:3px}
+.phone-notch-inner{width:80px;height:18px;background:#1a1a1e;border-radius:0 0 12px 12px}
+.phone-status{background:#0d0d14;padding:2px 16px 6px;display:flex;justify-content:space-between;font-size:11px;color:#fff;font-family:-apple-system,sans-serif}
+.phone-screen{background:#f2f2f7;min-height:320px}
+.notif-item{margin:6px 10px;background:rgba(255,255,255,.9);border-radius:12px;padding:10px 12px;opacity:0;transition:opacity .5s;font-family:-apple-system,sans-serif}
+.notif-item.show{opacity:1}
+.notif-app{display:flex;align-items:center;gap:7px;margin-bottom:5px}
+.notif-icon{width:22px;height:22px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0}
+.notif-app-name{font-size:10px;color:#888}
+.notif-title{font-size:13px;font-weight:700;color:#000;margin-bottom:2px}
+.notif-body{font-size:12px;color:#333;line-height:1.5}
+.notif-r{background:rgba(20,20,30,.92);border-radius:12px}
+.notif-r .notif-title,.notif-r .notif-body{color:rgba(255,150,150,.9)}
+.phone-bottom{background:#f2f2f7;padding:8px 14px}
+.cut-caption{margin-top:24px;text-align:center;font-family:Georgia,serif;font-size:13px;color:rgba(255,255,255,0);font-style:italic;transition:color .8s;line-height:2}
+.cut-caption.show{color:rgba(255,255,255,.55)}
+.cut-caption em{color:rgba(255,159,10,.8);font-style:normal}
+.cut-skip{position:fixed;bottom:20px;right:20px;font-size:10px;color:rgba(255,255,255,.18);cursor:pointer;font-family:'Courier New',monospace;border:1px solid rgba(255,255,255,.08);padding:5px 12px;border-radius:3px}
+.cut-skip:hover{color:rgba(255,255,255,.45)}
+
+/* SERVER ROOM */
+#roomscene{background:#080810;position:relative}
+.sr-wall{position:absolute;inset:0;background:linear-gradient(160deg,#080810,#0d0d18)}
+.sr-ceil{position:absolute;top:0;left:0;right:0;height:3px;background:rgba(60,80,180,.2);box-shadow:0 0 30px 10px rgba(40,60,160,.06)}
+.sr-floor{position:absolute;bottom:0;left:0;right:0;height:28%;background:repeating-linear-gradient(90deg,#0a0a12 0,#0a0a12 59px,#080810 59px,#080810 60px);border-top:1px solid #1a1a28}
+/* Server racks */
+.sr-rack{position:absolute;top:8%;width:14%;height:70%;background:linear-gradient(90deg,#111120,#1a1a2a);border:1px solid #2a2a3a;border-radius:2px}
+.sr-rack-lights{position:absolute;top:10%;right:8px;display:flex;flex-direction:column;gap:6px}
+.sr-rl{width:6px;height:6px;border-radius:50%}
+.sr-rack-slots{position:absolute;top:5%;left:8%;right:8%;display:flex;flex-direction:column;gap:4px}
+.sr-slot{height:8px;background:#0d0d1a;border:1px solid #1a1a28;border-radius:1px}
+/* Sticky note */
+.sr-sticky{position:absolute;top:18%;left:47%;width:130px;background:#fef3c7;border-radius:2px;padding:8px 10px;box-shadow:2px 3px 8px rgba(0,0,0,.5);cursor:pointer;transform:rotate(-2deg);transition:transform .2s}
+.sr-sticky:hover{transform:rotate(0deg) scale(1.05)}
+.sr-sticky-txt{font-size:9px;color:#1a1a00;font-family:'Courier New',monospace;line-height:1.8}
+/* Terminal */
+.sr-terminal{position:absolute;bottom:30%;left:6%;width:40%;height:48%;background:#0a0a0a;border:1px solid rgba(0,255,80,.2);border-radius:4px;cursor:pointer;overflow:hidden;transition:box-shadow .2s}
+.sr-terminal:hover{box-shadow:0 0 24px rgba(0,255,80,.15)}
+.sr-term-bar{height:22px;background:#111;display:flex;align-items:center;padding:0 8px;gap:5px;flex-shrink:0}
+.sr-tb-dot{width:8px;height:8px;border-radius:50%}
+.sr-term-screen{padding:6px 8px;font-size:7px;color:rgba(0,255,80,.5);font-family:'Courier New',monospace;line-height:1.8}
+/* Door */
+.sr-door{position:absolute;top:8%;right:4%;width:10%;height:58%;background:linear-gradient(90deg,#0d0a0a,#140f0f);border:1px solid #1a1010;cursor:pointer;transition:box-shadow .2s}
+.sr-door:hover{box-shadow:4px 0 20px rgba(255,80,80,.06)}
+.sr-door::before{content:'';position:absolute;top:8%;left:10%;right:10%;height:36%;border:1px solid rgba(0,0,0,.4)}
+.sr-door::after{content:'';position:absolute;top:52%;left:10%;right:10%;height:36%;border:1px solid rgba(0,0,0,.4)}
+.sr-dh{position:absolute;right:10%;top:47%;width:4px;height:14px;background:#3a2020;border-radius:2px}
+.sr-kpl{position:absolute;top:38%;right:12%;width:8px;height:8px;border-radius:50%;background:#ff3b30;box-shadow:0 0 8px rgba(255,59,48,.7);animation:blink 1.2s ease infinite}
+.sr-ev{position:absolute;top:50px;right:10px;background:rgba(0,0,0,.85);border:1px solid rgba(0,255,80,.12);border-radius:8px;padding:8px 12px;display:none;min-width:150px}
+.ev-t{font-size:8px;color:rgba(0,255,80,.4);letter-spacing:1px;text-transform:uppercase;font-family:'Courier New',monospace;margin-bottom:5px}
+.ev-r{font-size:10px;font-family:'Courier New',monospace;color:rgba(255,255,255,.3);line-height:2;display:flex;align-items:center;gap:5px}
+.ev-r.ok{color:rgba(48,209,88,.75)}
+.ev-d{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.14);flex-shrink:0}
+.ev-r.ok .ev-d{background:rgba(48,209,88,.7)}
+.rm-dlg{position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);background:rgba(10,10,22,.97);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:7px 11px;font-size:11px;color:#fff;font-style:italic;max-width:200px;text-align:center;line-height:1.5;opacity:0;transition:opacity .3s;pointer-events:none;white-space:normal}
+.rm-dlg.show{opacity:1}
+.rm-dlg::after{content:'';position:absolute;top:100%;left:50%;transform:translateX(-50%);border:6px solid transparent;border-top-color:rgba(10,10,22,.97)}
+.rm-char{position:absolute;bottom:29%;display:flex;flex-direction:column;align-items:center}
+
+/* TERMINAL PANEL */
+#termPanel{position:fixed;inset:42px 0 56px;z-index:200;display:none;flex-direction:column;background:#050508}
+.term-bar{background:#0d0d14;border-bottom:1px solid rgba(0,255,80,.1);display:flex;align-items:center;gap:10px;padding:7px 14px;flex-shrink:0}
+.term-cl{font-size:13px;color:rgba(0,255,80,.6);cursor:pointer;font-family:'Courier New',monospace;padding:2px 6px}
+.term-cl:hover{color:rgba(0,255,80,1)}
+.term-ttl{font-size:11px;font-weight:700;color:rgba(0,255,80,.7);font-family:'Courier New',monospace;flex:1;text-align:center;letter-spacing:2px}
+.term-tabs{display:flex;background:#080810;border-bottom:1px solid rgba(0,255,80,.08);flex-shrink:0}
+.term-tab{padding:8px 12px;font-size:10px;color:rgba(0,255,80,.28);cursor:pointer;font-family:'Courier New',monospace;border-bottom:2px solid transparent;transition:all .15s;white-space:nowrap}
+.term-tab.a{color:rgba(0,255,80,.9);border-bottom-color:rgba(0,255,80,.5)}
+.term-tab.locked{color:rgba(255,255,255,.1);cursor:not-allowed}
+.term-body{flex:1;overflow-y:auto;padding:0}
+.term-body::-webkit-scrollbar{width:3px}
+.term-body::-webkit-scrollbar-thumb{background:rgba(0,255,80,.2)}
+
+/* CHAT PANEL */
+.chat-wrap{display:flex;flex-direction:column;height:100%}
+.chat-header{background:rgba(0,0,0,.5);border-bottom:1px solid rgba(0,255,80,.08);padding:10px 14px;flex-shrink:0}
+.chat-status{font-size:10px;color:rgba(0,255,80,.5);font-family:'Courier New',monospace;letter-spacing:1px;display:flex;align-items:center;gap:6px}
+.chat-dot{width:7px;height:7px;border-radius:50%;background:rgba(0,255,80,.6);animation:blink .8s ease infinite}
+.chat-msgs{flex:1;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.chat-msgs::-webkit-scrollbar{width:3px}
+.chat-msgs::-webkit-scrollbar-thumb{background:rgba(0,255,80,.2)}
+.chat-msg{max-width:82%;padding:9px 13px;border-radius:10px;font-size:12px;line-height:1.7;animation:fadeIn .3s ease forwards;font-family:'Courier New',monospace}
+.chat-msg.them{background:rgba(0,40,20,.8);border:1px solid rgba(0,255,80,.15);color:rgba(200,255,220,.9);align-self:flex-start;border-radius:4px 12px 12px 12px}
+.chat-msg.them.sus{border-color:rgba(255,159,10,.3);background:rgba(40,25,0,.8)}
+.chat-msg.me{background:rgba(10,50,80,.8);border:1px solid rgba(10,132,255,.2);color:rgba(180,220,255,.9);align-self:flex-end;border-radius:12px 4px 12px 12px}
+.chat-msg.sys{background:rgba(255,59,48,.06);border:1px solid rgba(255,59,48,.15);color:rgba(255,100,80,.8);align-self:center;border-radius:6px;font-size:10px;text-align:center}
+.chat-msg-time{font-size:8px;color:rgba(255,255,255,.2);margin-top:3px;text-align:right}
+.chat-typing{font-size:11px;color:rgba(0,255,80,.4);font-family:'Courier New',monospace;padding:4px 14px;height:24px;flex-shrink:0}
+.chat-choices{padding:10px 14px;background:rgba(0,0,0,.4);border-top:1px solid rgba(255,255,255,.05);flex-shrink:0;display:flex;flex-direction:column;gap:6px}
+.chat-choice{padding:9px 13px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:6px;font-size:11px;color:rgba(255,255,255,.65);cursor:pointer;font-family:'Courier New',monospace;line-height:1.5;transition:all .15s}
+.chat-choice:hover{background:rgba(10,132,255,.1);border-color:rgba(10,132,255,.3);color:#fff}
+.chat-choice.danger{border-color:rgba(255,59,48,.2);color:rgba(255,100,80,.7)}
+.chat-choice.danger:hover{background:rgba(255,59,48,.1)}
+
+/* FILES panel */
+.file-tree{padding:12px 14px;font-family:'Courier New',monospace;font-size:11px;color:rgba(0,255,80,.6);line-height:2}
+.f-dir{cursor:pointer;transition:color .15s}
+.f-dir:hover{color:rgba(0,255,80,1)}
+.f-file{color:rgba(255,255,255,.4);padding-left:20px;cursor:pointer;transition:color .15s}
+.f-file:hover{color:rgba(255,255,255,.8)}
+.f-file.highlighted{color:rgba(255,159,10,.8);animation:blink 1.5s ease infinite}
+.f-open{background:rgba(0,20,10,.6);border:1px solid rgba(0,255,80,.12);border-radius:6px;padding:12px 14px;margin:8px 14px;font-size:11px;font-family:'Courier New',monospace}
+.f-open-name{color:rgba(0,255,80,.7);margin-bottom:8px;font-size:10px;letter-spacing:1px}
+.f-open-body{color:rgba(255,255,255,.65);line-height:1.85;font-size:11px}
+.f-open-body .hl{background:rgba(255,159,10,.15);color:rgba(255,159,10,.9);padding:0 3px;border-radius:2px}
+.f-open-body .danger{color:rgba(255,80,60,.85);background:rgba(255,59,48,.08);padding:0 3px;border-radius:2px}
+
+/* PROCESSES panel */
+.proc-wrap{padding:12px 14px}
+.proc-header{font-size:10px;color:rgba(0,255,80,.4);letter-spacing:2px;font-family:'Courier New',monospace;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.proc-warn{background:rgba(255,59,48,.08);border:1px solid rgba(255,59,48,.2);border-radius:6px;padding:9px 12px;margin-bottom:12px;font-size:11px;color:rgba(255,100,80,.8);font-family:'Courier New',monospace;line-height:1.65}
+.proc-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:6px;margin-bottom:6px;border:1px solid transparent;transition:all .15s}
+.proc-item.safe{background:rgba(0,30,15,.5);border-color:rgba(0,255,80,.1)}
+.proc-item.unknown{background:rgba(40,20,0,.6);border-color:rgba(255,159,10,.2);cursor:pointer}
+.proc-item.unknown:hover{border-color:rgba(255,80,60,.5);background:rgba(60,10,0,.7)}
+.proc-item.killed{background:rgba(255,59,48,.06);border-color:rgba(255,59,48,.2);opacity:.5;pointer-events:none}
+.proc-item.wrong{animation:glitch .4s ease}
+.proc-name{font-size:12px;font-family:'Courier New',monospace;flex:1}
+.proc-name .diff{color:#ff4444;font-weight:700;background:rgba(255,0,0,.1);padding:0 2px;border-radius:2px}
+.proc-status{font-size:9px;font-family:'Courier New',monospace;padding:2px 8px;border-radius:3px}
+.proc-status.safe{color:rgba(0,255,80,.7);background:rgba(0,255,80,.1)}
+.proc-status.unk{color:rgba(255,159,10,.7);background:rgba(255,159,10,.1)}
+.proc-status.dead{color:rgba(255,59,48,.6);background:rgba(255,59,48,.1)}
+.proc-kill{font-size:10px;color:rgba(255,80,60,.7);cursor:pointer;font-family:'Courier New',monospace;border:1px solid rgba(255,80,60,.2);padding:3px 8px;border-radius:3px;transition:all .15s}
+.proc-kill:hover{color:#fff;background:rgba(255,59,48,.2)}
+.proc-counter{font-size:11px;color:rgba(255,80,60,.6);font-family:'Courier New',monospace;text-align:center;padding:8px;margin-bottom:8px}
+
+/* VERIFY panel */
+.verify-wrap{padding:16px 14px;display:flex;flex-direction:column;gap:12px}
+.verify-msg{background:rgba(0,30,15,.5);border:1px solid rgba(0,255,80,.15);border-radius:8px;padding:12px 14px;font-size:12px;color:rgba(200,255,220,.9);font-family:'Courier New',monospace;line-height:1.75}
+.verify-msg .sender{font-size:9px;color:rgba(0,255,80,.4);letter-spacing:1px;margin-bottom:5px}
+.verify-input-wrap{background:rgba(0,0,0,.4);border:1px solid rgba(0,255,80,.2);border-radius:6px;overflow:hidden}
+.verify-input{width:100%;background:transparent;border:none;padding:11px 13px;font-size:13px;color:rgba(0,255,80,.9);font-family:'Courier New',monospace;outline:none}
+.verify-input::placeholder{color:rgba(0,255,80,.2)}
+.verify-submit{display:block;width:100%;padding:11px;background:rgba(0,255,80,.08);border:1px solid rgba(0,255,80,.2);border-radius:6px;font-size:12px;color:rgba(0,255,80,.8);cursor:pointer;font-family:'Courier New',monospace;letter-spacing:2px;transition:all .2s}
+.verify-submit:hover{background:rgba(0,255,80,.15);color:#fff}
+.verify-result{border-radius:8px;padding:12px 14px;font-size:11px;font-family:'Courier New',monospace;line-height:1.75;display:none}
+.verify-result.on{display:block}
+.verify-result.pass{background:rgba(48,209,88,.08);border:1px solid rgba(48,209,88,.25);color:rgba(48,209,88,.9)}
+.verify-result.fail{background:rgba(255,59,48,.06);border:1px solid rgba(255,59,48,.2);color:rgba(255,80,60,.8)}
+
+/* ESCAPE */
+#escOv{position:fixed;inset:0;z-index:700;display:none;flex-direction:column;align-items:center;justify-content:center;background:rgba(0,0,0,.95);backdrop-filter:blur(12px)}
+#escOv.on{display:flex}
+.eo-box{max-width:310px;width:90%;text-align:center}
+.eo-t{font-size:15px;font-weight:700;color:#fff;font-family:Arial,sans-serif;margin-bottom:5px}
+.eo-s{font-size:11px;color:rgba(255,255,255,.3);margin-bottom:16px;font-family:Arial,sans-serif;line-height:1.6}
+.eo-disp{background:#050508;border:1px solid rgba(0,255,80,.2);border-radius:8px;padding:13px;font-size:28px;letter-spacing:12px;color:rgba(0,255,80,.9);font-family:'Courier New',monospace;margin-bottom:12px;min-height:56px}
+.eo-kpad{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:8px}
+.eo-k{height:52px;background:rgba(255,255,255,.06);border-radius:8px;font-size:22px;color:#fff;cursor:pointer;border:1px solid rgba(255,255,255,.06);transition:background .1s;font-family:Arial,sans-serif}
+.eo-k:hover{background:rgba(0,255,80,.1)}
+.eo-k.gh{background:transparent;pointer-events:none;border-color:transparent}
+.eo-err{font-size:12px;color:#ff3b30;min-height:18px;font-family:'Courier New',monospace;margin-bottom:6px}
+.eo-hint{font-size:11px;color:rgba(255,255,255,.16);line-height:1.6;font-family:'Courier New',monospace;margin-bottom:8px}
+.eo-cancel{font-size:12px;color:rgba(255,255,255,.28);cursor:pointer;font-family:'Courier New',monospace;padding:6px;background:none;border:none;display:block;width:100%;text-align:center}
+
+/* GAME OVER */
+#gameOver{background:#000;align-items:center;justify-content:center;gap:14px}
+.go-t{font-size:40px;color:rgba(255,59,48,.9)}
+.go-s{font-size:13px;color:rgba(255,255,255,.28);font-family:'Courier New',monospace;text-align:center;line-height:1.9;max-width:380px}
+.go-btn{border:1px solid rgba(255,255,255,.18);padding:10px 28px;font-size:11px;color:rgba(255,255,255,.45);cursor:pointer;background:transparent;transition:all .2s;letter-spacing:2px;font-family:Georgia,serif;margin-top:8px}
+.go-btn:hover{color:#fff;border-color:rgba(255,255,255,.45)}
+
+/* WIN */
+#winScene{background:#000;align-items:center;justify-content:center;gap:0;padding:40px}
+.ws{font-family:Georgia,serif;font-size:15px;color:rgba(255,255,255,0);line-height:2.8;max-width:460px;text-align:center;transition:color .85s;min-height:24px}
+.ws.on{color:rgba(255,255,255,.72)}
+.ws.dim{color:rgba(255,255,255,.15)!important}
+.ws.acc{color:rgba(255,159,10,.85)!important}
+.ws.grn{color:rgba(48,209,88,.8)!important}
+.ws.red{color:rgba(255,80,75,.8)!important}
+.ws.code{color:rgba(0,255,80,.7)!important;font-family:'Courier New',monospace!important;font-size:13px!important}
+.ws-btn{margin-top:36px;border:1px solid rgba(255,255,255,.14);padding:10px 28px;font-size:11px;color:rgba(255,255,255,.38);cursor:pointer;background:transparent;opacity:0;pointer-events:none;transition:all .3s;letter-spacing:2px;font-family:Georgia,serif}
+.ws-btn.on{opacity:1;pointer-events:auto}
+.ws-btn:hover{color:#fff;border-color:rgba(255,255,255,.4)}
+
+/* AUDIO CONTROLS */
+.mute-btn{background:none;border:1px solid rgba(255,255,255,.12);color:rgba(255,255,255,.3);font-size:13px;width:28px;height:28px;border-radius:4px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s;flex-shrink:0;padding:0}
+.mute-btn:hover{color:rgba(255,255,255,.7);border-color:rgba(255,255,255,.35)}
+
+/* ── PAUSE MODAL ── */
+#pauseModal{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.82);backdrop-filter:blur(10px)}
+#pauseModal.on{display:flex}
+.pm-box{background:#0d0d18;border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:32px 28px;max-width:320px;width:90%;text-align:center}
+.pm-title{font-family:'Courier New',monospace;font-size:13px;color:rgba(255,255,255,.35);letter-spacing:3px;text-transform:uppercase;margin-bottom:8px}
+.pm-big{font-family:Georgia,serif;font-size:32px;color:#fff;letter-spacing:-1px;margin-bottom:24px}
+.pm-btn{display:block;width:100%;padding:13px;border-radius:8px;font-size:12px;letter-spacing:2px;text-transform:uppercase;cursor:pointer;font-family:'Courier New',monospace;font-weight:500;transition:all .2s;border:1px solid transparent;margin-bottom:10px}
+.pm-continue{background:rgba(255,255,255,.1);color:#fff}
+.pm-continue:hover{background:rgba(255,255,255,.2)}
+.pm-home{background:rgba(255,59,48,.1);color:rgba(255,100,80,.9);border-color:rgba(255,59,48,.25)}
+.pm-home:hover{background:rgba(255,59,48,.22);color:#fff}
+.pm-sub{font-size:10px;color:rgba(255,255,255,.18);font-family:'Courier New',monospace;margin-top:6px;line-height:1.6}
+.pause-fab{position:fixed;top:50px;left:50%;transform:translateX(-50%);z-index:600;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:5px 16px;font-size:10px;color:rgba(255,255,255,.4);cursor:pointer;font-family:'Courier New',monospace;letter-spacing:2px;transition:all .2s}
+.pause-fab:hover{color:#fff;border-color:rgba(255,255,255,.35);background:rgba(0,0,0,.8)}
+</style>
+</head>
+<body>
+<button class="pause-fab" id="pauseFab" onclick="pauseGame()">&#9646;&#9646; PAUSE</button>
+
+<!-- TITLE -->
+<div class="scr on" id="titlescr">
+  <div style="font-size:10px;letter-spacing:4px;color:rgba(255,255,255,.15);text-transform:uppercase;font-family:'Courier New',monospace">Dead Signal &middot; Chapter 4</div>
+  <div style="font-size:11px;letter-spacing:5px;color:rgba(255,255,255,.2);font-family:'Courier New',monospace">Chapter 4</div>
+  <div style="font-size:42px;color:#fff;letter-spacing:-2px;line-height:1;text-align:center;max-width:500px">GHOST IN THE WIRE</div>
+  <div style="font-size:12px;color:rgba(0,255,80,.6);letter-spacing:2px;font-style:italic;font-family:'Courier New',monospace">trust can be manufactured.</div>
+  <button class="tc-btn" onclick="startCutscene()">&#9654; BEGIN</button>
+  <div style="font-size:10px;color:rgba(255,255,255,.12);margin-top:20px;letter-spacing:1px;font-family:'Courier New',monospace">IT Block, Room 3C &middot; 12:47 AM &middot; Saturday, October 19</div>
+</div>
+
+<!-- HUD -->
+<div id="hud">
+  <div class="hud-l">Dead Signal &middot; Ch.4</div>
+  <div class="timer" id="timer">5:00</div>
+  <div style="display:flex;align-items:center;gap:12px">
+    <div class="lives" id="hudLives"><div class="lf" id="l0"></div><div class="lf" id="l1"></div><div class="lf" id="l2"></div></div>
+    <div class="hud-ph" id="hudPh">Read carefully</div>
+    <button class="mute-btn" id="muteBtn" onclick="toggleMute()" title="Mute">&#128266;</button>
+  </div>
+</div>
+<div id="nar"><div id="nartxt"></div><div id="narhint"></div></div>
+
+<!-- CUTSCENE -->
+<div class="scr" id="cutscene">
+  <div class="cut-phone" id="cutPhone">
+    <div class="phone-notch"><div class="phone-notch-inner"></div></div>
+    <div class="phone-status"><span>12:44</span><span>&#9679;&#9679;&#9679;</span></div>
+    <div class="phone-screen">
+      <!-- Notification 1: Unknown message -->
+      <div class="notif-item notif-r" id="n1" style="margin-top:10px">
+        <div class="notif-app">
+          <div class="notif-icon" style="background:#1a1a2e;color:rgba(255,80,80,.8);font-family:'Courier New',monospace;font-weight:700;font-size:9px">R</div>
+          <div class="notif-app-name" style="color:rgba(255,80,80,.4)">Encrypted &middot; Unknown</div>
+        </div>
+        <div class="notif-title" style="color:rgba(255,150,150,.9)">R</div>
+        <div class="notif-body" style="color:rgba(255,180,180,.8);font-family:'Courier New',monospace;font-size:11px">"Server closet. IT Block 3C. Terminal has everything. Get there before 1AM. They wipe at 1."</div>
+      </div>
+      <!-- Notification 2: Mysterious message from AM -->
+      <div class="notif-item" id="n2" style="background:rgba(240,248,255,.95)">
+        <div class="notif-app">
+          <div class="notif-icon" style="background:#0a84ff">&#128233;</div>
+          <div class="notif-app-name">Messages &middot; Unknown</div>
+        </div>
+        <div class="notif-title">+91 [UNKNOWN]</div>
+        <div class="notif-body" style="font-family:-apple-system,sans-serif">"Sam. It is me. I am okay. The terminal in 3C — I left the evidence there. Come alone. Do not tell anyone yet."</div>
+      </div>
+      <div style="background:#f2f2f7;padding:10px 14px;font-size:11px;color:#888;font-family:-apple-system,sans-serif;text-align:center;font-style:italic">12 minutes to 1 AM</div>
+    </div>
+  </div>
+  <div class="cut-caption" id="cutCap1">Two messages. Two minutes apart.<br><em>One could be real.</em></div>
+  <div class="cut-caption" id="cutCap2" style="margin-top:8px">Both know about Room 3C.<br><em>Sam runs.</em></div>
+  <div class="cut-skip" onclick="toRoom()">Skip &rarr;</div>
+</div>
+
+<!-- SERVER ROOM -->
+<div class="scr" id="roomscene">
+  <div class="sr-wall"></div><div class="sr-ceil"></div><div class="sr-floor"></div>
+  <!-- Server racks -->
+  <div class="sr-rack" style="left:2%"><div class="sr-rack-slots"><div class="sr-slot"></div><div class="sr-slot"></div><div class="sr-slot"></div><div class="sr-slot"></div><div class="sr-slot"></div><div class="sr-slot"></div></div><div class="sr-rack-lights"><div class="sr-rl" style="background:#30d158;animation:blink .6s ease infinite"></div><div class="sr-rl" style="background:#ff9f0a;animation:blink 1.1s ease infinite"></div><div class="sr-rl" style="background:#30d158;animation:blink .9s ease infinite"></div><div class="sr-rl" style="background:#ff3b30;animation:blink .5s ease infinite"></div></div></div>
+  <div class="sr-rack" style="left:18%"><div class="sr-rack-slots"><div class="sr-slot"></div><div class="sr-slot"></div><div class="sr-slot"></div><div class="sr-slot"></div><div class="sr-slot"></div></div><div class="sr-rack-lights"><div class="sr-rl" style="background:#30d158;animation:blink .7s ease infinite"></div><div class="sr-rl" style="background:#30d158;animation:blink 1.3s ease infinite"></div><div class="sr-rl" style="background:#ff9f0a;animation:blink .8s ease infinite"></div></div></div>
+  <!-- Sticky notes scattered around the room -->
+  <!-- Note A - on rack 1 (dud) -->
+  <div class="sr-sticky" style="top:12%;left:2.5%;width:80px;transform:rotate(3deg);font-size:8px" onclick="showNote('A')">
+    <div class="sr-sticky-txt">backup auth<br>key: FELIX<br>DO NOT USE<br>this terminal</div>
+  </div>
+  <!-- Note B - on wall center (HAS FedTrace) -->
+  <div class="sr-sticky" style="top:14%;left:35%;width:100px;background:#d4f7c5;transform:rotate(-2deg)" onclick="showNote('B')">
+    <div class="sr-sticky-txt" style="color:#0a2a00">&#128274; if found:<br><strong>FedTrace</strong><br>June 3.<br>3C not accident<br>&mdash; A.M.</div>
+  </div>
+  <!-- Note C - behind rack 2 (dud) -->
+  <div class="sr-sticky" style="top:28%;left:18%;width:85px;background:#fce4ec;transform:rotate(4deg);font-size:8px" onclick="showNote('C')">
+    <div class="sr-sticky-txt" style="color:#3a0010">server maint:<br>Tue/Thu 2AM<br>ext: 4821<br>IT helpdesk</div>
+  </div>
+  <!-- Note D - on terminal side (HAS doc password) -->
+  <div class="sr-sticky" style="bottom:46%;left:30%;width:95px;background:#e3f2fd;transform:rotate(-3deg)" onclick="showNote('D')">
+    <div class="sr-sticky-txt" style="color:#00224a">audit doc<br>password:<br><strong>0316</strong><br>neil_s folder</div>
+  </div>
+  <!-- Note E - near door (dud) -->
+  <div class="sr-sticky" style="top:22%;right:16%;width:80px;transform:rotate(2deg);font-size:8px" onclick="showNote('E')">
+    <div class="sr-sticky-txt">wifi:<br>CS_STAFF<br>pw: Change<br>Me2023!</div>
+  </div>
+  <!-- Terminal -->
+  <div class="sr-terminal" onclick="openTerminal()">
+    <div class="sr-term-bar"><div class="sr-tb-dot" style="background:#ff5f57"></div><div class="sr-tb-dot" style="background:#febc2e"></div><div class="sr-tb-dot" style="background:#28c840"></div><span style="font-size:9px;color:rgba(0,255,80,.4);font-family:'Courier New',monospace;margin-left:6px">root@3C-terminal</span></div>
+    <div class="sr-term-screen">$ connection established<br><span style="color:rgba(0,255,80,.8)">AM&gt;</span> Sam. You made it.<br><span style="color:rgba(0,255,80,.8)">AM&gt;</span> The files are here.<br><span style="color:rgba(255,255,255,.3)">[1 unread message]</span><br><span style="color:rgba(255,159,10,.5)">WARNING: wipe in T-5:00</span></div>
+  </div>
+  <!-- Door -->
+  <div class="sr-door" onclick="tryDoor()"><div class="sr-dh"></div><div class="sr-kpl" id="kpLight"></div></div>
+  <!-- Sam character -->
+  <div class="rm-char" style="left:55%"><div class="rm-dlg" id="rdSam"></div><div style="width:28px;height:28px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#d4a574,#c8956a)"></div><div style="width:22px;height:30px;border-radius:4px 4px 2px 2px;background:#1e3a5f;margin-top:-2px"></div><div style="font-size:8px;color:rgba(255,255,255,.28);font-family:'Courier New',monospace;margin-top:3px">YOU</div></div>
+  <!-- Evidence panel -->
+  <div class="sr-ev" id="evPanel">
+    <div class="ev-t">Progress</div>
+    <div class="ev-r" id="evr0"><div class="ev-d"></div>Catch the lie</div>
+    <div class="ev-r" id="evr1"><div class="ev-d"></div>Kill malware (0/3)</div>
+    <div class="ev-r" id="evr2"><div class="ev-d"></div>Verify real Menon</div>
+    <div class="ev-r" id="evr3"><div class="ev-d"></div>Get the code</div>
+  </div>
+</div>
+
+<!-- TERMINAL PANEL -->
+<div id="termPanel" style="display:none;flex-direction:column">
+  <div class="term-bar">
+    <div class="term-cl" onclick="closeTerminal()">&#8592; Room</div>
+    <div class="term-ttl" id="termTitle">root@3C-terminal</div>
+  </div>
+  <div class="term-tabs">
+    <div class="term-tab a" id="tt0" onclick="switchTermTab(0)">&#128172; Chat</div>
+    <div class="term-tab" id="tt1" onclick="switchTermTab(1)">&#128193; Files</div>
+    <div class="term-tab locked" id="tt2">&#9881; Processes</div>
+    <div class="term-tab locked" id="tt3">&#128271; Verify</div>
+  </div>
+  <div class="term-body" id="termBody"></div>
+</div>
+
+<!-- ESCAPE -->
+<div id="escOv">
+  <div class="eo-box">
+    <div class="eo-t" style="color:rgba(0,255,80,.9);font-family:'Courier New',monospace">DOOR OVERRIDE</div>
+    <div class="eo-s">IT Block emergency access code.<br>Find it in the audit document.</div>
+    <div class="eo-disp" id="eoDisp">_ _ _ _</div>
+    <div class="eo-kpad">
+      <button class="eo-k" onclick="epk('1')">1</button><button class="eo-k" onclick="epk('2')">2</button><button class="eo-k" onclick="epk('3')">3</button>
+      <button class="eo-k" onclick="epk('4')">4</button><button class="eo-k" onclick="epk('5')">5</button><button class="eo-k" onclick="epk('6')">6</button>
+      <button class="eo-k" onclick="epk('7')">7</button><button class="eo-k" onclick="epk('8')">8</button><button class="eo-k" onclick="epk('9')">9</button>
+      <button class="eo-k gh"></button><button class="eo-k" onclick="epk('0')">0</button><button class="eo-k" onclick="epk('del')">&#9003;</button>
+    </div>
+    <div class="eo-err" id="eoErr"></div>
+    <div class="eo-hint" id="eoHint">Check the audit document in Files tab.</div>
+    <button class="eo-cancel" onclick="document.getElementById('escOv').classList.remove('on')">&#8592; back</button>
+  </div>
+</div>
+
+<!-- GAME OVER -->
+<div class="scr" id="gameOver">
+  <div class="go-t">Connection Lost.</div>
+  <div class="go-s">The wipe cycle completed.<br>Every file — gone.<br><br>Eduflex deleted the evidence before you could get out.<br>Neil Sharma wins this round.</div>
+  <button class="go-btn" onclick="location.reload()">Try Again</button>
+</div>
+
+<!-- WIN -->
+<div class="scr" id="winScene">
+  <div class="ws" id="ws0">The door opens. Cold corridor.</div>
+  <div class="ws code" id="ws1">47 pages. Neil Sharma. Every signature.</div>
+  <div class="ws" id="ws2">The terminal behind you goes dark.</div>
+  <div class="ws acc" id="ws3">The wipe completed 3 seconds after you left.</div>
+  <div class="ws" id="ws4">But you got the file.</div>
+  <div class="ws" id="ws5">One final message. Second window. No name.</div>
+  <div class="ws acc" id="ws6">"They know I contacted someone. I am moving."</div>
+  <div class="ws" id="ws7">"Do not try to find me."</div>
+  <div class="ws red" id="ws8">"Finish this."</div>
+  <div class="ws" id="ws9">R was listed in the document.</div>
+  <div class="ws red" id="ws10">Status: contained.</div>
+  <button class="ws-btn" id="wsBtn" onclick="window.location.href='chapter5.html'">&mdash; Chapter 5 &mdash;</button>
+</div>
+
+<script>
+var G = {
+  timerSec:300, timerRunning:false, lives:3,
+  escCode:'4719', escEntry:'',
+  phaseDone:{lie:false, malware:false, verify:false, code:false},
+  malwareKilled:0, malwareTotal:3,
+  chatPhase:0, currentTab:0,
+  stickyRead:false, filesRead:false, journalRead:false,
+  verifyDone:false, codeDone:false
+};
+var timerInt=null;
+
+function show(id){document.querySelectorAll('.scr').forEach(function(s){s.classList.remove('on');});var e=document.getElementById(id);if(e)e.classList.add('on');}
+function setPhase(t){var e=document.getElementById('hudPh');if(e)e.textContent=t;}
+var nQ=[],nR=false;
+function nar(t,h){h=h||'';nQ.push({t:t,h:h});if(!nR)runNar();}
+function runNar(){if(!nQ.length){nR=false;return;}nR=true;var item=nQ.shift();var el=document.getElementById('nartxt'),hl=document.getElementById('narhint');if(el){el.style.opacity='0';setTimeout(function(){el.innerHTML=item.t;el.style.opacity='1';},180);el.style.transition='opacity .2s';}if(hl)hl.textContent=item.h;setTimeout(runNar,4200);}
+function startTimer(){if(G.timerRunning)return;G.timerRunning=true;document.getElementById('hud').classList.add('on');document.getElementById('nar').classList.add('on');timerInt=setInterval(function(){G.timerSec--;renderTimer();if(G.timerSec<=0){clearInterval(timerInt);doGameOver();}else if(G.timerSec===180)nar('Three minutes left. <em>Find the lie.</em>','read the files');else if(G.timerSec===120)nar('Two minutes. Kill the malware.','Processes tab');else if(G.timerSec===60)nar('<em>One minute.</em> Verify and escape.','Verify tab');else if(G.timerSec===30)nar('30 seconds. The wipe is running.','get the code');},1000);}
+function renderTimer(){var m=Math.floor(G.timerSec/60),s=G.timerSec%60;var el=document.getElementById('timer');if(!el)return;el.textContent=m+':'+(s<10?'0':'')+s;el.className='timer'+(G.timerSec<=60?' crit':G.timerSec<=120?' warn':'');}
+function penalise(sec){sec=sec||45;G.lives--;G.timerSec=Math.max(1,G.timerSec-sec);renderTimer();for(var i=0;i<3;i++){var lf=document.getElementById('l'+i);if(lf)lf.className='lf'+(i>=G.lives?' lost':'');}nar('Wrong. <em>-'+sec+'s.</em>','think carefully');if(G.lives<=0){clearInterval(timerInt);setTimeout(doGameOver,700);}}
+function updateEv(){
+  var rows=[{id:'evr0',done:G.phaseDone.lie,label:'Catch the lie'},{id:'evr1',done:G.phaseDone.malware,label:'Kill malware ('+G.malwareKilled+'/'+G.malwareTotal+')'},{id:'evr2',done:G.phaseDone.verify,label:'Verify real Menon'},{id:'evr3',done:G.phaseDone.code,label:'Get the code'}];
+  rows.forEach(function(r){var el=document.getElementById(r.id);if(!el)return;el.className='ev-r'+(r.done?' ok':'');el.innerHTML='<div class="ev-d"></div>'+r.label+(r.done?' \u2713':'');});
+}
+
+// CUTSCENE
+function startCutscene(){
+  startMusic();
+  show('cutscene');
+  setTimeout(function(){var p=document.getElementById('cutPhone');if(p)p.className='cut-phone show';},400);
+  setTimeout(function(){var n=document.getElementById('n1');if(n)n.className='notif-item notif-r show';},1200);
+  setTimeout(function(){var n=document.getElementById('n2');if(n)n.className='notif-item show';},2400);
+  setTimeout(function(){var c=document.getElementById('cutCap1');if(c)c.className='cut-caption show';},3600);
+  setTimeout(function(){var c=document.getElementById('cutCap2');if(c)c.className='cut-caption show';},5000);
+  setTimeout(toRoom,7500);
+}
+
+function toRoom(){
+  show('roomscene');
+  document.getElementById('evPanel').style.display='block';
+  document.getElementById('hud').classList.add('on');
+  document.getElementById('nar').classList.add('on');
+  startTimer();
+  setPhase('Read carefully');
+  updateEv();
+  setTimeout(function(){rdlg("Read the sticky note. Then open the terminal.",2000);},600);
+  setTimeout(function(){nar('Search the room. There are sticky notes on the walls and racks. Find them all.','look around the room');},2000);
+}
+function rdlg(t,dur){setTimeout(function(){var e=document.getElementById('rdSam');if(!e)return;e.textContent=t;e.className='rm-dlg show';setTimeout(function(){e.className='rm-dlg';},dur||3000);},0);}
+
+// NOTE DATA
+var NOTES = {
+  A: {
+    bg:'#fef3c7', rot:'-1deg', title:'NOTE A',
+    content:'backup auth key: FELIX<br>DO NOT USE this terminal<br><br><span style="font-size:10px;color:#888">— looks like leftover maintenance info. not useful.</span>',
+    hint:'This note seems unrelated to Menon. Keep looking.',
+    useful:false
+  },
+  B: {
+    bg:'#d4f7c5', rot:'2deg', title:'NOTE B — A.M.',
+    content:'If anyone finds this:<br><br><strong style="font-size:22px;color:#1a4a00;letter-spacing:1px">FedTrace</strong><br><br>June 3. Room 3C was not an accident.<br><br><span style="font-size:11px;color:#2a5a10;font-family:Courier New,monospace">&mdash; A.M.</span>',
+    hint:'FedTrace is the name of the model Menon built. If the person in the terminal claims to be her — ask them this.',
+    useful:true, key:'fedtrace'
+  },
+  C: {
+    bg:'#fce4ec', rot:'-2deg', title:'NOTE C',
+    content:'Server maintenance: Tue/Thu 2AM<br>IT helpdesk ext: 4821<br><br><span style="font-size:10px;color:#888">— standard maintenance schedule. not useful.</span>',
+    hint:'Just a maintenance schedule. Keep searching.',
+    useful:false
+  },
+  D: {
+    bg:'#e3f2fd', rot:'1.5deg', title:'NOTE D — LOCKED',
+    content:'audit doc password:<br><strong style="font-size:26px;color:#003a7a;letter-spacing:4px">0316</strong><br><br>neil_s folder — use this to unlock the document.',
+    hint:'This is the password for the locked audit document in the Files tab.',
+    useful:true, key:'docpass'
+  },
+  E: {
+    bg:'#fef3c7', rot:'-1deg', title:'NOTE E',
+    content:'wifi: CS_STAFF_SECURE<br>password: ChangeMe2023!<br><br><span style="font-size:10px;color:#888">— someone left their wifi password on a sticky note. classic.</span>',
+    hint:'Not what you need. But a good reminder: never write passwords on sticky notes.',
+    useful:false
+  }
+};
+G.notesFound = G.notesFound || {};
+
+function showNote(id){
+  var note = NOTES[id];
+  if(!note) return;
+  G.notesFound[id] = true;
+  if(note.key === 'fedtrace') G.stickyRead = true;
+  if(note.key === 'docpass') G.docPassFound = true;
+
+  var old=document.getElementById('notePop');if(old)old.remove();
+  var d=document.createElement('div');d.id='notePop';
+  d.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:9000;display:flex;align-items:center;justify-content:center';
+
+  var box=document.createElement('div');
+  box.style.cssText='background:'+note.bg+';border-radius:4px;padding:24px 22px;max-width:300px;width:88%;transform:rotate('+note.rot+');box-shadow:4px 6px 20px rgba(0,0,0,.7);position:relative';
+
+  var label=document.createElement('div');
+  label.style.cssText='font-size:9px;color:rgba(0,0,0,.4);font-family:Courier New,monospace;margin-bottom:12px;letter-spacing:2px;text-transform:uppercase';
+  label.textContent=note.title + ' — STICKY NOTE';
+  box.appendChild(label);
+
+  var body_div=document.createElement('div');
+  body_div.style.cssText='font-size:14px;color:#1a1000;font-family:Courier New,monospace;line-height:2;margin-bottom:14px';
+  body_div.innerHTML=note.content;
+  box.appendChild(body_div);
+
+  if(note.useful){
+    var hint=document.createElement('div');
+    hint.style.cssText='background:rgba(0,0,0,.08);border-radius:6px;padding:8px 10px;font-size:11px;color:rgba(0,0,0,.6);font-family:Courier New,monospace;line-height:1.65;margin-bottom:12px';
+    hint.innerHTML='&#128161; '+note.hint;
+    box.appendChild(hint);
+  }
+
+  var closeRow=document.createElement('div');
+  closeRow.style.cssText='display:flex;gap:8px';
+  var closeBtn=document.createElement('button');
+  closeBtn.textContent='Got it';
+  closeBtn.style.cssText='flex:1;padding:9px;background:rgba(0,0,0,.15);color:rgba(0,0,0,.7);border:none;border-radius:6px;font-size:13px;cursor:pointer;font-family:Courier New,monospace';
+  closeBtn.onclick=function(){d.remove();};
+  closeRow.appendChild(closeBtn);
+
+  if(note.key === 'fedtrace'){
+    var termBtn=document.createElement('button');
+    termBtn.textContent='Open terminal';
+    termBtn.style.cssText='flex:1;padding:9px;background:#1a4a00;color:#d4f7c5;border:none;border-radius:6px;font-size:13px;cursor:pointer;font-family:Courier New,monospace';
+    termBtn.onclick=function(){d.remove();openTerminal();};
+    closeRow.appendChild(termBtn);
+  }
+  box.appendChild(closeRow);
+
+  d.appendChild(box);
+  d.onclick=function(e){if(e.target===d)d.remove();};
+  document.body.appendChild(d);
+
+  if(note.key==='fedtrace') nar('FedTrace noted. If AM gets this wrong — it is not Menon.','open terminal when ready');
+  if(note.key==='docpass') nar('Document password found: <em>0316</em>','use it in Files tab');
+}
+
+// TERMINAL
+function openTerminal(){
+  var tp=document.getElementById('termPanel');
+  tp.style.cssText='position:fixed;inset:42px 0 56px;z-index:200;display:flex;flex-direction:column;background:#050508';
+  switchTermTab(0);
+}
+function closeTerminal(){document.getElementById('termPanel').style.display='none';}
+function switchTermTab(i){
+  if(i===2&&!G.phaseDone.lie){nar('Find the lie in the chat first.','read chat carefully');return;}
+  if(i===3&&!G.phaseDone.malware){nar('Kill the malware processes first.','Processes tab');return;}
+  G.currentTab=i;
+  for(var j=0;j<4;j++){var t=document.getElementById('tt'+j);if(t&&!t.classList.contains('locked'))t.className='term-tab'+(j===i?' a':'');}
+  var body=document.getElementById('termBody');if(!body)return;
+  if(i===0)tabChat(body);
+  else if(i===1)tabFiles(body);
+  else if(i===2)tabProcesses(body);
+  else tabVerify(body);
+}
+
+// CHAT
+var CHAT_SCRIPT=[
+  {from:'AM',text:'Sam. You made it. I do not have much time.',delay:0},
+  {from:'AM',text:'The files are in /menon_audit/. Open that folder. The evidence against Neil Sharma is all there.',delay:1200},
+  {from:'AM',text:'47 pages. His signature on the data weaponisation protocol. Names of every student they targeted.',delay:2600},
+  {from:'CHOICE',id:'c1',delay:3800,opts:[
+    {text:'Open the files. I trust you.',safe:true,tag:'open'},
+    {text:'Wait. How do I know you are really Prof. Menon?',safe:true,tag:'question'},
+  ]},
+];
+var CHAT_SCRIPT2=[
+  {from:'AM',text:'Because I built this system. I left the sticky note. I know what is in every folder here.',delay:0},
+  {from:'AM',text:'Now open the files. Time is running out.',delay:1200},
+  {from:'CHOICE',id:'c2',delay:2400,opts:[
+    {text:'What is the name of the model you built? The one that proves Eduflex kept deleted data.',safe:true,tag:'test'},
+    {text:'Alright. Opening the files now.',safe:true,tag:'open2'},
+  ]},
+];
+var CHAT_SCRIPT3_CAUGHT=[
+  {from:'AM',text:'DataTrace. I called it DataTrace. It logs every deletion request.',delay:0,suspect:true},
+  {from:'SYS',text:'[NOTE: The sticky note says FedTrace. AM said DataTrace. Wrong answer.]',delay:1200},
+  {from:'CHOICE',id:'c3',delay:2200,opts:[
+    {text:'That is wrong. The sticky note says FedTrace. You are not Menon.',safe:true,tag:'expose'},
+  ]},
+];
+var CHAT_SCRIPT4_EXPOSED=[
+  {from:'AM',text:'...',delay:0,suspect:true},
+  {from:'AM',text:'You are smarter than the others. That is unfortunate.',delay:1400,suspect:true},
+  {from:'AM',text:'Initiating manual wipe. You have less time than you think.',delay:2800,suspect:true},
+  {from:'SYS',text:'[ALERT: Remote process started. MALWARE DETECTED. Check Processes tab.]',delay:4000},
+  {from:'SYS',text:'[Processes tab is now unlocked.]',delay:4500},
+];
+var chatMsgs=[];
+var chatScriptIdx=0;
+var currentScript=CHAT_SCRIPT;
+function tabChat(body){
+  body.innerHTML='<div class="chat-wrap"><div class="chat-header"><div class="chat-status"><div class="chat-dot"></div>AM &mdash; connected via encrypted tunnel</div></div><div class="chat-msgs" id="chatMsgs"></div><div class="chat-typing" id="chatTyping"></div><div class="chat-choices" id="chatChoices" style="display:none"></div></div>';
+  var msgsDiv=document.getElementById('chatMsgs');
+  chatMsgs.forEach(function(m){msgsDiv.appendChild(buildMsg(m));});
+  msgsDiv.scrollTop=msgsDiv.scrollHeight;
+  if(chatScriptIdx<currentScript.length)runChatScript();
+  else renderCurrentChoices();
+}
+function buildMsg(m){
+  var d=document.createElement('div');
+  var cls='chat-msg '+(m.from==='AM'?'them':'')+(m.from==='ME'?'me':'')+(m.from==='SYS'?'sys':'')+(m.suspect?' sus':'');
+  d.className=cls;
+  d.innerHTML=m.text;
+  if(m.from!=='SYS'){var t=document.createElement('div');t.className='chat-msg-time';t.textContent=m.from==='ME'?'You':'AM';d.appendChild(t);}
+  return d;
+}
+function addMsg(m){
+  chatMsgs.push(m);
+  var msgsDiv=document.getElementById('chatMsgs');
+  if(!msgsDiv)return;
+  var el=buildMsg(m);msgsDiv.appendChild(el);msgsDiv.scrollTop=msgsDiv.scrollHeight;
+}
+function runChatScript(){
+  if(chatScriptIdx>=currentScript.length){renderCurrentChoices();return;}
+  var step=currentScript[chatScriptIdx];
+  if(step.from==='CHOICE'){chatScriptIdx++;renderCurrentChoices();return;}
+  var typing=document.getElementById('chatTyping');
+  setTimeout(function(){
+    if(typing)typing.textContent='AM is typing...';
+    setTimeout(function(){
+      if(typing)typing.textContent='';
+      addMsg(step);
+      chatScriptIdx++;
+      runChatScript();
+    },900);
+  },step.delay||0);
+  chatScriptIdx++;
+}
+function renderCurrentChoices(){
+  var step=null;
+  for(var i=0;i<currentScript.length;i++){if(currentScript[i].from==='CHOICE'){step=currentScript[i];break;}}
+  if(!step||G.phaseDone.lie)return;
+  var ch=document.getElementById('chatChoices');
+  if(!ch)return;
+  ch.style.display='flex';ch.innerHTML='';
+  step.opts.forEach(function(opt){
+    var b=document.createElement('div');
+    b.className='chat-choice'+(opt.dangerous?' danger':'');
+    b.textContent=opt.text;
+    b.onclick=function(){handleChatChoice(opt.tag,b);};
+    ch.appendChild(b);
+  });
+}
+function handleChatChoice(tag,btn){
+  document.querySelectorAll('.chat-choice').forEach(function(b){b.style.pointerEvents='none';b.style.opacity='.4';});
+  btn.style.opacity='1';btn.style.background='rgba(10,132,255,.15)';
+  addMsg({from:'ME',text:btn.textContent,suspect:false});
+  var ch=document.getElementById('chatChoices');if(ch)ch.style.display='none';
+
+  if(tag==='open'||tag==='open2'){
+    nar('Files are open. Check the Files tab carefully.','Files tab');
+    currentScript=CHAT_SCRIPT2;chatScriptIdx=0;
+    setTimeout(function(){var b=document.getElementById('termBody');if(b&&G.currentTab===0)tabChat(b);},500);
+  } else if(tag==='question'){
+    currentScript=CHAT_SCRIPT2;chatScriptIdx=0;
+    setTimeout(function(){var b=document.getElementById('termBody');if(b&&G.currentTab===0)tabChat(b);},500);
+  } else if(tag==='test'){
+    currentScript=CHAT_SCRIPT3_CAUGHT;chatScriptIdx=0;
+    setTimeout(function(){var b=document.getElementById('termBody');if(b&&G.currentTab===0)tabChat(b);},500);
+  } else if(tag==='expose'){
+    currentScript=CHAT_SCRIPT4_EXPOSED;chatScriptIdx=0;
+    G.phaseDone.lie=true;updateEv();
+    setTimeout(function(){
+      var b=document.getElementById('termBody');if(b&&G.currentTab===0)tabChat(b);
+    },500);
+    setTimeout(function(){
+      var t2=document.getElementById('tt2');
+      if(t2){t2.className='term-tab';t2.onclick=function(){switchTermTab(2);};}
+      nar('<em>You caught them.</em> Now kill the malware before it wipes everything.','Processes tab');
+      setPhase('Kill the malware');
+    },5500);
+  }
+}
+
+// FILES TAB
+function tabFiles(body){
+  G.filesRead=true;
+  body.innerHTML='<div class="file-tree">'
+    +'<div class="f-dir">&#128193; /menon_audit/</div>'
+    +'<div class="f-file" id="ff_journal">  &#128196; research_journal_oct15.txt</div>'
+    +'<div class="f-file" id="ff_audit">  &#128196; eduflex_audit_log.txt</div>'
+    +'<div class="f-file highlighted" id="ff_neil">  &#128196; neil_s/ [ACCESS GRANTED]</div>'
+    +'<div class="f-file" id="ff_readme">  &#128196; README.txt</div>'
+    +'</div>'
+    +'<div id="fileView"></div>';
+  // Wire clicks via JS - no inline onclick needed
+  var map = {ff_journal:'journal', ff_audit:'audit', ff_neil:'neil', ff_readme:'readme'};
+  Object.keys(map).forEach(function(id){
+    var el = body.querySelector('#'+id);
+    if(el) el.onclick = function(){ openFile(map[id]); };
+  });
+}
+function openFile(name){
+  var fv=document.getElementById('fileView');if(!fv)return;
+  var files={
+    journal:'<div class="f-open"><div class="f-open-name">research_journal_oct15.txt &mdash; last modified Oct 15, 11:44 PM</div><div class="f-open-body">Oct 15.<br><br>The model I am calling <span class="hl">FedTrace</span> has one critical flaw that Eduflex has not disclosed publicly. It logs deletion requests. Every time a student deleted a file, a message, a submission draft — Eduflex kept the deletion metadata. The data they say does not exist is the most important data of all.<br><br>Neil approved the deployment in <span class="hl">June 3rd</span> briefing. I have his signature on the protocol document.<br><br>I cannot stay here. If they find these files before I can get them out, everything disappears.</div></div>',
+    audit:'<div class="f-open"><div class="f-open-name">eduflex_audit_log.txt</div><div class="f-open-body">EDUFLEX ANALYTICS — SYNC LOG<br>University Campus Network<br><br>First sync: <span class="hl">June 3, 2024 — 02:14 AM</span><br>Approved by: N. Sharma (Head of Compliance)<br><br>Data categories collected:<br>— Keystroke timing [enabled]<br>— Message metadata [enabled]<br>— Deletion event logs [enabled] <span class="danger">&larr; this should be OFF</span><br>— Location pings [enabled]<br><br>Students flagged for monitoring: 6<br>Last flag added: Oct 16 — target: A. Menon (staff)</div></div>',
+    neil:'__NEIL_PASSWORD_PROMPT__',
+    readme:'<div class="f-open"><div class="f-open-name">README.txt</div><div class="f-open-body">If you are reading this, I am gone.<br><br>The audit log, the journal, the protocol document &mdash; this is everything.<br>The model is called FedTrace. The date is June 3. Neil Sharma is the name.<br><br>Do not let them erase this.<br><br>&mdash; A.M.</div></div>'
+  };
+  fv.innerHTML=files[name]||'<div class="f-open"><div class="f-open-body">File not found.</div></div>';
+  if(name==='journal')G.journalRead=true;
+  // neil_s — special: show password prompt, don't reveal directly
+  if(name==='neil'){
+    showNeilPasswordPrompt();
+    return;
+  }
+}
+
+// PROCESSES TAB
+var PROCESSES=[
+  {name:'system_core.exe',   safe:true, desc:'Core OS kernel process. Memory: 2.1 MB. CPU: 0.1%',      wrongKills:0},
+  {name:'auth_service.exe',  safe:true, desc:'Handles user authentication tokens. Memory: 8.4 MB. CPU: 0.3%', wrongKills:0},
+  {name:'eduflex_sýnc.exe', safe:false,desc:'Data collection agent. Memory: 847 MB. CPU: 34.2%. Sends packets continuously.', killed:false, id:'p1'},
+  {name:'display_driver.exe',safe:true, desc:'GPU display rendering. Memory: 12.1 MB. CPU: 0.2%',     wrongKills:0},
+  {name:'1og_cleanup.exe',   safe:false,desc:'File system utility. Memory: 412 MB. CPU: 22.7%. Accessing all user directories.', killed:false, id:'p2'},
+  {name:'university_vpn.exe',safe:true, desc:'Campus VPN tunnel client. Memory: 6.8 MB. CPU: 0.1%',   wrongKills:0},
+  {name:'wipe_schèduler.exe',safe:false,desc:'Scheduled maintenance task. Memory: 634 MB. CPU: 41.8%. Active write cycle running.', killed:false, id:'p3'},
+];
+function tabProcesses(body){
+  var killed=PROCESSES.filter(function(p){return !p.safe&&p.killed;}).length;
+  var total=PROCESSES.filter(function(p){return !p.safe;}).length;
+  body.innerHTML='';
+  var pw=document.createElement('div');pw.className='proc-wrap';
+  var ph=document.createElement('div');ph.className='proc-header';
+  ph.innerHTML='<div class="chat-dot" style="background:rgba(255,80,60,.7)"></div>TASK MANAGER &mdash; REMOTE WIPE IN PROGRESS';
+  pw.appendChild(ph);
+  // Neutral hint — no spoilers
+  var warn=document.createElement('div');warn.className='proc-warn';
+  warn.innerHTML='A remote wipe has been triggered. You need to identify and kill malicious processes before it completes.<br><br><span style="color:rgba(255,159,10,.7);font-size:10px">&#128161; Hint: Look for processes with unusual memory or CPU usage, strange spelling, numbers where letters should be, or vague descriptions. Safe system processes are small and well-known.</span>';
+  pw.appendChild(warn);
+  var ctr=document.createElement('div');ctr.className='proc-counter';
+  ctr.innerHTML='Processes terminated: <strong>'+killed+' / '+total+' malicious</strong>';
+  pw.appendChild(ctr);
+  PROCESSES.forEach(function(proc){
+    // ALL rows look the same — no colour coding for safe/malware
+    var isKilled = !proc.safe && proc.killed;
+    var row=document.createElement('div');
+    row.style.cssText='display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:6px;margin-bottom:6px;border:1px solid rgba(255,255,255,.07);background:rgba(0,20,10,.4);transition:all .15s';
+    if(isKilled) row.style.cssText='display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:6px;margin-bottom:6px;border:1px solid rgba(255,59,48,.18);background:rgba(255,59,48,.04);opacity:.5';
+    var nm=document.createElement('div');nm.style.cssText='flex:1;font-family:Courier New,monospace';
+    // Show process name as-is — no colour highlighting of the odd char
+    var nameSpan=document.createElement('div');nameSpan.style.cssText='font-size:12px;color:rgba(255,255,255,.85)';
+    nameSpan.textContent=proc.name;
+    var descDiv=document.createElement('div');descDiv.style.cssText='font-size:9px;color:rgba(255,255,255,.3);font-family:Courier New,monospace;margin-top:2px';
+    descDiv.textContent=isKilled?'[terminated]':proc.desc;
+    nm.appendChild(nameSpan);nm.appendChild(descDiv);row.appendChild(nm);
+    // Status badge — all show RUNNING unless killed
+    var status=document.createElement('div');
+    status.style.cssText='font-size:9px;font-family:Courier New,monospace;padding:2px 8px;border-radius:3px;flex-shrink:0';
+    if(isKilled){
+      status.textContent='TERMINATED';
+      status.style.cssText+='color:rgba(255,59,48,.6);background:rgba(255,59,48,.1)';
+    } else {
+      status.textContent='RUNNING';
+      status.style.cssText+='color:rgba(0,255,80,.55);background:rgba(0,255,80,.07)';
+    }
+    row.appendChild(status);
+    // KILL button on EVERY non-killed process
+    if(!isKilled){
+      var killBtn=document.createElement('div');
+      killBtn.style.cssText='font-size:10px;color:rgba(255,80,60,.65);cursor:pointer;font-family:Courier New,monospace;border:1px solid rgba(255,80,60,.18);padding:3px 8px;border-radius:3px;transition:all .15s;flex-shrink:0';
+      killBtn.textContent='KILL';
+      killBtn.onmouseover=function(){this.style.color='#fff';this.style.background='rgba(255,59,48,.2)';};
+      killBtn.onmouseout=function(){this.style.color='rgba(255,80,60,.65)';this.style.background='transparent';};
+      (function(p,r){
+        killBtn.onclick=function(){ killProcess(p,r); };
+      })(proc,row);
+      row.appendChild(killBtn);
+    }
+    pw.appendChild(row);
+  });
+  body.appendChild(pw);
+}
+function killProcess(proc,row){
+  if(!proc)return;
+  if(proc.safe){
+    // Killing a safe process — penalty
+    penalise(30);
+    // Flash row red briefly
+    row.style.background='rgba(255,59,48,.18)';
+    row.style.border='1px solid rgba(255,59,48,.4)';
+    setTimeout(function(){
+      row.style.background='rgba(0,20,10,.4)';
+      row.style.border='1px solid rgba(255,255,255,.07)';
+    },800);
+    nar('<em>Wrong.</em> That is a legitimate system process. -30s.','look more carefully');
+    return;
+  }
+  // Malware kill
+  proc.killed=true;
+  G.malwareKilled++;
+  // Update row to look terminated
+  row.style.cssText='display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:6px;margin-bottom:6px;border:1px solid rgba(255,59,48,.18);background:rgba(255,59,48,.04);opacity:.5';
+  var statusEl=row.querySelector('[data-status]');
+  if(statusEl){statusEl.textContent='TERMINATED';statusEl.style.color='rgba(255,59,48,.6)';}
+  var kb=row.querySelector('[data-killbtn]');if(kb)kb.remove();
+  updateEv();
+  if(G.malwareKilled>=G.malwareTotal){
+    G.phaseDone.malware=true;updateEv();
+    nar('<em>All malicious processes terminated.</em> Wipe stopped. Open Verify tab.','Verify tab');
+    setPhase('Verify identity');
+    var t3=document.getElementById('tt3');
+    if(t3){t3.className='term-tab';t3.onclick=function(){switchTermTab(3);};}
+  } else {
+    nar('Process terminated. '+(G.malwareTotal-G.malwareKilled)+' more to find.','check the others');
+  }
+  var b=document.getElementById('termBody');if(b)tabProcesses(b);
+}
+
+// VERIFY TAB
+function tabVerify(body){
+  if(G.phaseDone.verify){
+    body.innerHTML='<div class="verify-wrap"><div class="verify-msg"><div class="sender">SECOND TERMINAL &mdash; PORT 4821</div>Verified. I cannot say where I am. Look in /menon_audit/neil_s/ &mdash; blank filename. That is the document. Page 31 has the override code.<br><br>Do not try to find me. Get out.<br><br>&mdash; A.M.</div>'
+    +'<div onclick="closeTerminal();tryDoor();" style="background:rgba(0,255,80,.08);border:1px solid rgba(0,255,80,.2);border-radius:8px;padding:12px;text-align:center;font-size:12px;color:rgba(0,255,80,.8);cursor:pointer;font-family:Courier New,monospace;letter-spacing:1px;margin-top:10px">Use the door override code &rarr;</div>'
+    +'</div>';
+    return;
+  }
+  body.innerHTML='<div class="verify-wrap">'
+    +'<div class="verify-msg"><div class="sender">SECOND TERMINAL OPENED &mdash; PORT 4821</div>A second connection opened. Different port. No username.<br><br>? &mdash; "You found the first one out. Good. I have been watching.<br><br>Real question: what name did I give the model? It is written somewhere in that room."</div>'
+    +'<div style="font-size:11px;color:rgba(255,159,10,.6);font-family:Courier New,monospace;padding:6px 0">Hint: Check the sticky note on the wall. Or the README.</div>'
+    +'<div class="verify-input-wrap"><input class="verify-input" id="verifyInput" placeholder="Type the model name..." autocomplete="off"></div>'
+    +'<button class="verify-submit" onclick="submitVerify()">SUBMIT &rarr;</button>'
+    +'<div class="verify-result" id="verifyResult"></div>'
+    +'</div>';
+  // Wire Enter key via JS
+  var vi=body.querySelector('#verifyInput');
+  if(vi) vi.addEventListener('keydown',function(e){if(e.key==='Enter')submitVerify();});
+}
+
+
+// ── NEIL FILE PASSWORD PROMPT ──
+var _neilUnlocked = false;
+function showNeilPasswordPrompt(){
+  var fv=document.getElementById('fileView');if(!fv)return;
+  if(_neilUnlocked){
+    showNeilDoc();return;
+  }
+  var d=document.createElement('div');
+  d.className='f-open';
+  d.innerHTML=''
+    +'<div class="f-open-name">neil_s/ &mdash; <span style="color:rgba(255,80,60,.8)">&#128274; PASSWORD PROTECTED</span></div>'
+    +'<div class="f-open-body">'
+    +'<div style="font-size:12px;color:rgba(255,255,255,.6);margin-bottom:16px;line-height:1.8">'
+    +'This folder is encrypted.<br>'
+    +'A password is required to access the contents.<br>'
+    +'<span style="color:rgba(255,159,10,.6);font-size:11px">&#128161; Check the sticky notes around the room.</span>'
+    +'</div>'
+    +'<div style="display:flex;gap:8px;align-items:center">'
+    +'<input id="neilPwInput" type="password" placeholder="Enter folder password..." autocomplete="off"'
+    +' style="flex:1;background:rgba(0,0,0,.5);border:1px solid rgba(0,255,80,.2);border-radius:4px;'
+    +'padding:10px 12px;font-size:13px;color:rgba(0,255,80,.9);font-family:Courier New,monospace;outline:none">'
+    +'<button onclick="checkNeilPassword()" '
+    +' style="background:rgba(0,255,80,.1);border:1px solid rgba(0,255,80,.25);border-radius:4px;'
+    +'padding:10px 16px;color:rgba(0,255,80,.8);font-size:11px;cursor:pointer;font-family:Courier New,monospace;'
+    +'letter-spacing:1px;white-space:nowrap">UNLOCK &#8594;</button>'
+    +'</div>'
+    +'<div id="neilPwErr" style="font-size:10px;color:rgba(255,80,60,.7);min-height:16px;margin-top:8px;font-family:Courier New,monospace"></div>'
+    +'</div>';
+  fv.innerHTML='';fv.appendChild(d);
+  // Wire Enter key
+  setTimeout(function(){
+    var inp=document.getElementById('neilPwInput');
+    if(inp){
+      inp.focus();
+      inp.addEventListener('keydown',function(e){if(e.key==='Enter')checkNeilPassword();});
+    }
+  },50);
+}
+
+function checkNeilPassword(){
+  var inp=document.getElementById('neilPwInput');
+  var err=document.getElementById('neilPwErr');
+  if(!inp)return;
+  var val=inp.value.trim();
+  if(val==='0316'){
+    _neilUnlocked=true;
+    nar('Document unlocked. <em>Code: 4719</em> &mdash; use it on the door.','door keypad');
+    showNeilDoc();
+  } else {
+    if(err)err.textContent='Incorrect password. Look for it on a sticky note in the room.';
+    penalise(20);
+    inp.value='';inp.focus();
+  }
+}
+
+function showNeilDoc(){
+  var fv=document.getElementById('fileView');if(!fv)return;
+  G.codeDone=true;G.phaseDone.code=true;updateEv();
+  var d=document.createElement('div');d.className='f-open';
+  var body=document.createElement('div');body.className='f-open-name';
+  body.textContent='neil_s/[blank_filename] — 47 pages [UNLOCKED]';
+  var content=document.createElement('div');content.className='f-open-body';
+  content.innerHTML=''
+    +'EDUFLEX ANALYTICS &mdash; INTERNAL PROTOCOL<br>'
+    +'DOCUMENT REF: EA-DW-2024-09<br>'
+    +'CLASSIFICATION: RESTRICTED<br><br>'
+    +'Section 1: Data Weaponisation Framework<br><br>'
+    +'Purpose: To utilise collected behavioural data from CampusAssist deployments for targeted reputation management of individuals identified as security risks to the Eduflex platform.<br><br>'
+    +'Approved by: <span class="danger">Neil Sharma, Head of Compliance [signature]</span><br>'
+    +'Date: September 14, 2024<br><br>'
+    +'Targets identified as of Oct 18:<br>'
+    +'1. Kavya N. &mdash; deepfake protocol initiated<br>'
+    +'2. Siddharth R. &mdash; impersonation protocol initiated<br>'
+    +'3. Priya V. &mdash; isolation protocol initiated<br>'
+    +'4. Rahul M. &mdash; surveillance protocol initiated<br>'
+    +'5. Prof. A. Menon &mdash; containment protocol initiated<br>'
+    +'6. R &mdash; <span class="danger">status: contained</span><br><br>'
+    +'...<br><br>'
+    +'Section 31: Emergency Override Codes<br>'
+    +'IT Block access reset: <span class="hl" style="font-size:13px;letter-spacing:3px">47██</span><br>'
+    +'<span style="font-size:9px;color:#aaa">[partially redacted &mdash; last two digits: 19]</span>';
+  d.appendChild(body);d.appendChild(content);
+  fv.innerHTML='';fv.appendChild(d);
+  nar('Found it. Code is <em>4719</em> &mdash; use it on the door.','door keypad');
+}
+
+function submitVerify(){
+  var inp=document.getElementById('verifyInput');
+  var res=document.getElementById('verifyResult');
+  if(!inp||!res)return;
+  var val=inp.value.trim().toLowerCase();
+  if(val==='fedtrace'||val==='fed trace'||val==='fed-trace'){
+    res.className='verify-result on pass';
+    res.innerHTML='&#10003; Correct. Connection verified.<br><br>"Good. I am not in the building. Get the file from /neil_s/ and get out. The code is in that document."';
+    G.phaseDone.verify=true;updateEv();
+    nar('<em>Identity verified.</em> Get the code from the document. Then use the door.','Files tab &rarr; neil_s');
+    setPhase('Get the code');
+    setTimeout(function(){var b=document.getElementById('termBody');if(b&&G.currentTab===3)tabVerify(b);},1500);
+  } else {
+    res.className='verify-result on fail';
+    res.innerHTML='&#10007; Wrong. The sticky note on the wall has the answer.';
+    penalise(30);
+  }
+}
+
+// DOOR
+function tryDoor(){
+  if(!G.phaseDone.verify){nar('Verify the real Menon first.','Verify tab');return;}
+  if(!G.codeDone){nar('Get the code from the document first.','Files tab &rarr; neil_s folder');return;}
+  document.getElementById('escOv').classList.add('on');
+}
+
+// ESCAPE
+function epk(k){
+  if(k==='del'){if(G.escEntry.length)G.escEntry=G.escEntry.slice(0,-1);document.getElementById('eoErr').textContent='';}
+  else{if(G.escEntry.length>=4)return;G.escEntry+=k;if(G.escEntry.length===4)setTimeout(checkCode,80);}
+  renderDisp();
+}
+function renderDisp(){var d=document.getElementById('eoDisp');if(d)d.textContent=G.escEntry.padEnd(4,'_').split('').join(' ');}
+function checkCode(){
+  if(G.escEntry===G.escCode){clearInterval(timerInt);document.getElementById('escOv').classList.remove('on');document.getElementById('termPanel').style.display='none';var kp=document.getElementById('kpLight');if(kp){kp.style.background='#30d158';kp.style.boxShadow='0 0 8px rgba(48,209,88,.6)';}setTimeout(triggerWin,900);}
+  else{var err=document.getElementById('eoErr'),disp=document.getElementById('eoDisp');if(err)err.textContent='Incorrect code';if(disp)disp.style.color='#ff3b30';setTimeout(function(){G.escEntry='';renderDisp();if(err)err.textContent='';if(disp)disp.style.color='rgba(0,255,80,.9)';},900);}
+}
+
+function doGameOver(){clearInterval(timerInt);stopMusic();document.getElementById('termPanel').style.display='none';show('gameOver');}
+
+function triggerWin(){
+  stopMusic();
+  document.getElementById('hud').classList.remove('on');document.getElementById('nar').classList.remove('on');document.getElementById('termPanel').style.display='none';show('winScene');
+  var beats=[[200,'ws0'],[1200,'ws1'],[2400,'ws2'],[3500,'ws3'],[4600,'ws4'],[6000,'ws5'],[7200,'ws6'],[8300,'ws7'],[9500,'ws8'],[11000,'ws9'],[12200,'ws10']];
+  beats.forEach(function(b,i){setTimeout(function(){if(i>0){var p=document.getElementById(beats[i-1][1]);if(p)p.classList.add('dim');}var e=document.getElementById(b[1]);if(e)e.classList.add('on');},b[0]);});
+  setTimeout(function(){var btn=document.getElementById('wsBtn');if(btn)btn.className='ws-btn on';},14000);
+}
+
+// ── AUDIO ──
+var _musicStarted=false,_muted=false,_fadeInt=null;
+function startMusic(){
+  if(_musicStarted)return;
+  _musicStarted=true;
+  var m=document.getElementById('bgMusic');
+  if(!m)return;
+  m.volume=0;
+  var p=m.play();
+  if(p!==undefined) p.catch(function(){});
+  var v=0;
+  _fadeInt=setInterval(function(){
+    v=Math.min(v+0.02,0.5);
+    m.volume=v;
+    if(v>=0.5)clearInterval(_fadeInt);
+  },80);
+}
+function stopMusic(){
+  clearInterval(_fadeInt);
+  var m=document.getElementById('bgMusic');
+  if(!m)return;
+  var v=m.volume;
+  var fi=setInterval(function(){
+    v=Math.max(v-0.04,0);
+    m.volume=v;
+    if(v<=0){clearInterval(fi);m.pause();}
+  },60);
+}
+function toggleMute(){
+  _muted=!_muted;
+  var m=document.getElementById('bgMusic');
+  var btn=document.getElementById('muteBtn');
+  if(m)m.muted=_muted;
+  if(btn)btn.innerHTML=_muted?'&#128264;':'&#128266;';
+}
+
+// ── PAUSE SYSTEM ──
+var _paused=false;
+function pauseGame(){
+  if(_paused)return;
+  _paused=true;
+  if(typeof timerInt!=='undefined'&&timerInt)clearInterval(timerInt);
+  if(typeof stopMusic==='function')stopMusic();
+  document.getElementById('pauseModal').classList.add('on');
+}
+function resumeGame(){
+  _paused=false;
+  document.getElementById('pauseModal').classList.remove('on');
+  if(typeof G!=='undefined'&&G.timerRunning&&G.timerSec>0){
+    if(typeof startMusic==='function')startMusic();
+    timerInt=setInterval(function(){
+      G.timerSec--;renderTimer();
+      if(G.timerSec<=0){clearInterval(timerInt);doGameOver();}
+    },1000);
+  }
+}
+function goHomeConfirm(){
+  document.getElementById('pauseModal').classList.remove('on');
+  document.getElementById('pauseModal2').style.display='flex';
+}
+function cancelHome(){
+  document.getElementById('pauseModal2').style.display='none';
+  document.getElementById('pauseModal').classList.add('on');
+}
+document.addEventListener('keydown',function(e){
+  if(e.key==='Escape'){_paused?resumeGame():pauseGame();}
+});
+</script>
+<audio id="bgMusic" src="chapter4music.mp3" loop preload="auto"></audio>
+
+<!-- PAUSE MODAL -->
+<div id="pauseModal">
+  <div class="pm-box">
+    <div class="pm-title">Game paused</div>
+    <div class="pm-big">&#9646;&#9646;</div>
+    <button class="pm-btn pm-continue" onclick="resumeGame()">&#9654; Continue</button>
+    <button class="pm-btn pm-home" onclick="goHomeConfirm()">&#8962; Return to Home</button>
+    <div class="pm-sub">Your progress in this chapter<br>will not be saved if you leave.</div>
+  </div>
+</div>
+<div id="pauseModal2" style="position:fixed;inset:0;z-index:10000;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.88);backdrop-filter:blur(10px)">
+  <div class="pm-box">
+    <div class="pm-title">Are you sure?</div>
+    <div style="font-size:22px;color:#fff;margin-bottom:14px">Return to Home?</div>
+    <div style="font-size:12px;color:rgba(255,255,255,.45);font-family:Georgia,serif;font-style:italic;margin-bottom:22px;line-height:1.7">Your progress in this chapter will be lost. You can replay anytime from the platform.</div>
+    <button class="pm-btn pm-home" onclick="window.location.href='index.html'">Yes, go home</button>
+    <button class="pm-btn pm-continue" onclick="cancelHome()">No, keep playing</button>
+  </div>
+</div>
+</body>
+</html>

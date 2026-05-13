@@ -1,0 +1,2199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DEAD SIGNAL — Chapter 1</title>
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=DM+Mono:wght@300;400&family=Newsreader:ital,wght@0,300;0,400;1,300;1,400&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --ink:#f5f0e8;--dim:rgba(245,240,232,0.45);--faint:rgba(245,240,232,0.18);
+  --amber:#ff9f0a;--blue:#0a84ff;--red:#ff3b30;--green:#30d158;
+  --wood-dark:#0d0806;--wood-mid:#1e1108;--wood-light:#2d1a0a;
+  --mahogany:#241408;--panel:#1a1a1e;
+}
+html,body{width:100%;height:100%;overflow:hidden;background:#000}
+body{display:flex;flex-direction:column;font-family:'Special Elite',serif;cursor:default;user-select:none}
+
+/* ═══════════════════════════════════════
+   CHAPTER TITLE CARD
+═══════════════════════════════════════ */
+#titlecard{
+  position:fixed;inset:0;background:#000;z-index:9999;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  transition:opacity .8s;
+}
+#titlecard.out{opacity:0;pointer-events:none}
+.tc-eyebrow{font-size:11px;letter-spacing:5px;color:rgba(255,255,255,0.2);text-transform:uppercase;margin-bottom:20px}
+.tc-title{font-size:64px;color:#fff;letter-spacing:-2px;line-height:1;margin-bottom:6px;opacity:0;animation:fadein .8s ease .4s forwards}
+.tc-sub{font-size:14px;color:rgba(255,255,255,0.25);letter-spacing:3px;opacity:0;animation:fadein .8s ease .9s forwards}
+.tc-chapter{font-size:13px;color:rgba(255,255,255,0.18);margin-top:40px;letter-spacing:2px;opacity:0;animation:fadein .8s ease 1.4s forwards;font-style:italic}
+@keyframes fadein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* ═══════════════════════════════════════
+   GAME WRAPPER
+═══════════════════════════════════════ */
+#game{width:100%;height:100%;display:flex;flex-direction:column;opacity:0;transition:opacity .8s}
+#game.on{opacity:1}
+
+/* ═══════════════════════════════════════
+   TOP HUD
+═══════════════════════════════════════ */
+#hud{
+  flex-shrink:0;height:38px;background:rgba(0,0,0,0.85);
+  border-bottom:1px solid rgba(255,255,255,0.04);
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 20px;backdrop-filter:blur(8px);
+}
+.hud-left{font-size:10px;color:rgba(255,255,255,0.25);letter-spacing:2px;text-transform:uppercase}
+.hud-phase{display:flex;gap:6px;align-items:center}
+.phase-dot{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,0.12);transition:background .5s}
+.phase-dot.done{background:rgba(255,159,10,0.7)}
+.phase-dot.active{background:var(--amber);box-shadow:0 0 8px rgba(255,159,10,0.5);animation:pdpulse 1.8s ease infinite}
+@keyframes pdpulse{0%,100%{box-shadow:0 0 8px rgba(255,159,10,0.5)}50%{box-shadow:0 0 16px rgba(255,159,10,0.8)}}
+.hud-right{font-size:10px;color:rgba(255,255,255,0.18);letter-spacing:1px}
+
+/* ═══════════════════════════════════════
+   LIBRARY ROOM SCENE
+═══════════════════════════════════════ */
+#room{
+  flex:1;position:relative;overflow:hidden;
+  background:var(--wood-dark);
+}
+
+/* === BACKGROUND WALL === */
+.r-wall{
+  position:absolute;inset:0;
+  background:
+    linear-gradient(180deg,#090503 0%,#160c07 40%,#1e1108 65%,#2d1a0a 100%);
+}
+/* Wall wood paneling */
+.r-wall::before{
+  content:'';position:absolute;inset:0;
+  background:repeating-linear-gradient(180deg,transparent 0px,transparent 60px,rgba(0,0,0,0.12) 60px,rgba(0,0,0,0.12) 61px);
+}
+/* Vertical paneling */
+.r-wall::after{
+  content:'';position:absolute;inset:0;
+  background:repeating-linear-gradient(90deg,transparent 0px,transparent 80px,rgba(0,0,0,0.06) 80px,rgba(0,0,0,0.06) 81px);
+}
+
+/* === CEILING === */
+.r-ceiling{
+  position:absolute;top:0;left:0;right:0;height:9%;
+  background:linear-gradient(180deg,#050302 0%,#0d0705 100%);
+  border-bottom:2px solid rgba(0,0,0,0.5);
+}
+
+/* === FLOOR === */
+.r-floor{
+  position:absolute;bottom:0;left:0;right:0;top:65%;
+  background:
+    repeating-linear-gradient(90deg,#2d1a0a 0px,#2d1a0a 58px,#251508 58px,#251508 60px);
+  border-top:2px solid rgba(0,0,0,0.4);
+}
+.r-floor::after{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(180deg,rgba(0,0,0,0.4) 0%,transparent 100%);
+}
+
+/* === WINDOW (moonlight) === */
+.r-window{
+  position:absolute;top:11%;left:35%;width:20%;height:47%;
+  background:linear-gradient(180deg,#05080f 0%,#080d1c 50%,#050810 100%);
+  border:4px solid #2a1a0d;border-bottom:none;
+  box-shadow:
+    0 0 80px rgba(20,40,100,0.25),
+    inset 0 0 60px rgba(10,25,80,0.4);
+}
+/* cross frame */
+.r-window::before{content:'';position:absolute;top:50%;left:-4px;right:-4px;height:4px;background:#2a1a0d}
+.r-window::after{content:'';position:absolute;left:50%;top:-4px;bottom:-4px;width:4px;background:#2a1a0d}
+/* Moon */
+.r-moon{
+  position:absolute;top:12%;left:62%;
+  width:26px;height:26px;border-radius:50%;
+  background:radial-gradient(circle,#ede9d4 0%,#d4d0bc 100%);
+  box-shadow:0 0 20px 6px rgba(220,216,196,0.18),0 0 50px 20px rgba(140,160,220,0.08);
+}
+/* Moonlight spill */
+.r-moonbeam{
+  position:absolute;top:11%;left:35%;width:20%;height:70%;
+  background:linear-gradient(180deg,rgba(100,140,220,0.04) 0%,transparent 100%);
+  pointer-events:none;
+}
+
+/* === BOOKSHELF (left) === */
+.r-shelf{
+  position:absolute;top:9%;left:1%;width:19%;height:56%;
+  background:linear-gradient(90deg,#1a0e05 0%,#2a1808 50%,#1e1208 100%);
+  border:3px solid #0f0805;border-radius:2px;
+  box-shadow:inset -4px 0 12px rgba(0,0,0,0.6),4px 0 20px rgba(0,0,0,0.4);
+}
+/* Shelf planks */
+.r-shelf::before{
+  content:'';position:absolute;inset:0;
+  background:repeating-linear-gradient(
+    180deg,
+    transparent 0,transparent calc(25% - 3px),
+    #0f0805 calc(25% - 3px),#0f0805 25%,
+    transparent 25%,transparent calc(50% - 3px),
+    #0f0805 calc(50% - 3px),#0f0805 50%,
+    transparent 50%,transparent calc(75% - 3px),
+    #0f0805 calc(75% - 3px),#0f0805 75%,
+    transparent 75%,transparent 100%
+  );
+}
+
+/* Books (CSS drawn as colored spines) */
+.r-books{
+  position:absolute;inset:4px 4px;
+  display:flex;flex-direction:column;gap:0;
+  overflow:hidden;
+}
+.brow{display:flex;align-items:flex-end;padding:2px 2px 3px;gap:2px;height:25%}
+.bspine{
+  border-radius:1px;
+  background:var(--c,#4a3020);
+  box-shadow:inset -1px 0 2px rgba(0,0,0,0.4);
+}
+
+/* === DESK LAMP === */
+.r-lamp-base{
+  position:absolute;bottom:30%;left:26%;
+  width:1.5%;height:14%;
+  background:linear-gradient(90deg,#3d3020,#5a4a30);
+  border-radius:2px;
+}
+.r-lamp-arm{
+  position:absolute;bottom:44%;left:24%;
+  width:5%;height:2%;
+  background:#3d3020;
+  border-radius:2px 0 0 2px;
+  transform-origin:right;transform:rotate(-25deg);
+}
+.r-lamp-head{
+  position:absolute;bottom:46%;left:21%;
+  width:6%;height:5%;
+  background:linear-gradient(90deg,#4a3a20,#6a5a30);
+  border-radius:4px 4px 12px 12px;
+  box-shadow:0 4px 40px 10px rgba(255,159,10,0.25);
+}
+/* Lamp glow on desk */
+.r-lamp-glow{
+  position:absolute;bottom:24%;left:20%;
+  width:22%;height:32%;
+  background:radial-gradient(ellipse at 30% 0%,rgba(255,159,10,0.1) 0%,transparent 70%);
+  pointer-events:none;
+}
+
+/* === DESK === */
+.r-desk{
+  position:absolute;bottom:28%;left:22%;width:30%;height:7%;
+  background:linear-gradient(180deg,#2d1a0a 0%,#241408 100%);
+  border-top:3px solid #3d2010;border-radius:2px;
+  box-shadow:0 6px 20px rgba(0,0,0,0.5);
+}
+/* Desk legs */
+.r-desk-leg-l,.r-desk-leg-r{
+  position:absolute;top:100%;width:3%;height:130%;
+  background:#1e1208;
+}
+.r-desk-leg-l{left:5%}
+.r-desk-leg-r{right:5%}
+
+/* === LAPTOP (on desk) === */
+.r-laptop{
+  position:absolute;bottom:35%;left:24%;width:16%;height:12%;
+  background:linear-gradient(180deg,#2a2a2e 0%,#1c1c20 100%);
+  border-radius:4px 4px 0 0;
+  border:1px solid rgba(255,255,255,0.08);
+  box-shadow:0 0 20px rgba(0,0,0,0.6);
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;transition:box-shadow .2s;
+}
+.r-laptop:hover{box-shadow:0 0 30px rgba(255,159,10,0.15),0 0 20px rgba(0,0,0,0.6)}
+.r-laptop-screen{
+  width:85%;height:78%;
+  background:radial-gradient(ellipse,#0a1628 0%,#060d1a 100%);
+  border-radius:2px;display:flex;align-items:center;justify-content:center;
+  border:1px solid rgba(255,255,255,0.05);
+}
+.r-laptop-glow{font-size:10px;color:rgba(100,150,255,0.3);font-family:'DM Mono',monospace;letter-spacing:1px}
+.r-laptop-base{
+  position:absolute;bottom:29%;left:22%;width:30%;height:2%;
+  background:linear-gradient(180deg,#242428,#1a1a1e);
+  border-radius:0 0 3px 3px;
+}
+
+/* === ROUND TABLE (phone on it) === */
+.r-table-top{
+  position:absolute;bottom:31%;right:18%;width:13%;height:4.5%;
+  background:linear-gradient(180deg,#2d1a0a 0%,#241408 100%);
+  border-radius:40px;border:2px solid #1a0e04;
+  box-shadow:0 4px 16px rgba(0,0,0,0.5);
+}
+.r-table-leg{
+  position:absolute;bottom:24%;right:24%;width:1%;height:10%;
+  background:#1e1208;
+}
+
+/* === PHONE ON TABLE === */
+.r-phone-obj{
+  position:absolute;bottom:36%;right:19.5%;
+  width:5.5%;height:9%;
+  background:#0a0a0a;
+  border-radius:6px;border:1px solid #222;
+  transform:rotate(-8deg);
+  box-shadow:0 4px 20px rgba(0,0,0,0.7),0 0 0 1px rgba(255,255,255,0.03);
+  cursor:pointer;
+  transition:box-shadow .2s,transform .2s;
+}
+.r-phone-obj:hover{
+  box-shadow:0 4px 30px rgba(255,159,10,0.2),0 0 0 1px rgba(255,255,255,0.06);
+  transform:rotate(-6deg) scale(1.05);
+}
+/* Symbol on back of phone */
+.r-symbol{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-size:12px;opacity:.3;
+}
+
+/* === DOOR (right) === */
+.r-door{
+  position:absolute;top:9%;right:2%;width:13%;height:56%;
+  background:linear-gradient(90deg,#130a04 0%,#1a0e07 60%,#130a04 100%);
+  border:3px solid #0a0603;
+  box-shadow:-6px 0 30px rgba(0,0,0,0.5);
+  cursor:pointer;
+  transition:box-shadow .2s;
+}
+.r-door:hover{box-shadow:-6px 0 30px rgba(255,159,10,0.12),0 0 40px rgba(0,0,0,0.5)}
+/* Door panels */
+.r-door::before{
+  content:'';position:absolute;top:8%;left:10%;right:10%;height:35%;
+  border:2px solid rgba(0,0,0,0.4);border-radius:2px;
+}
+.r-door::after{
+  content:'';position:absolute;top:52%;left:10%;right:10%;height:35%;
+  border:2px solid rgba(0,0,0,0.4);border-radius:2px;
+}
+/* Keypad */
+.r-keypad{
+  position:absolute;right:17%;top:38%;
+  width:3.5%;height:8%;
+  background:#1c1c24;border-radius:3px;border:1px solid #333;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+}
+.r-keypad-light{width:4px;height:4px;border-radius:50%;background:var(--red);box-shadow:0 0 4px rgba(255,59,48,0.6);animation:blink 2s ease infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+/* Door handle */
+.r-door-handle{
+  position:absolute;left:12%;top:48%;
+  width:4px;height:18px;background:#6a5030;border-radius:2px;
+  box-shadow:0 0 4px rgba(0,0,0,0.5);
+}
+
+/* === HOVER LABELS === */
+.r-label{
+  position:absolute;padding:4px 10px;
+  background:rgba(0,0,0,0.75);border:1px solid rgba(255,159,10,0.2);
+  border-radius:3px;font-size:10px;color:rgba(255,159,10,0.75);
+  letter-spacing:1px;text-transform:uppercase;pointer-events:none;
+  opacity:0;transition:opacity .15s;white-space:nowrap;
+}
+
+/* ═══════════════════════════════════════
+   NARRATIVE BAR
+═══════════════════════════════════════ */
+#narbar{
+  flex-shrink:0;height:80px;background:rgba(0,0,0,0.92);
+  border-top:1px solid rgba(255,255,255,0.04);
+  padding:10px 24px;display:flex;align-items:center;gap:14px;
+  backdrop-filter:blur(12px);
+}
+.nar-ico{font-size:16px;flex-shrink:0;opacity:.5}
+#nartext{
+  font-size:13px;color:rgba(245,240,232,0.65);line-height:1.65;
+  font-family:'Newsreader',serif;font-style:italic;flex:1;
+}
+#nartext em{color:rgba(255,159,10,0.8);font-style:normal}
+#narhint{
+  font-size:10px;color:rgba(255,255,255,0.15);letter-spacing:1px;
+  font-family:'DM Mono',monospace;text-align:right;flex-shrink:0;line-height:1.6;
+}
+
+/* ═══════════════════════════════════════
+   PHONE CASE INSPECT OVERLAY
+═══════════════════════════════════════ */
+#caseOverlay{
+  position:fixed;inset:0;background:rgba(0,0,0,0.92);z-index:100;
+  display:none;flex-direction:column;align-items:center;justify-content:center;gap:20px;
+}
+#caseOverlay.on{display:flex}
+.case-phone{
+  width:140px;height:240px;background:#0a0a0a;border-radius:22px;
+  border:2px solid #2a2a2a;
+  box-shadow:0 0 60px rgba(255,159,10,0.08),0 30px 80px rgba(0,0,0,0.8),inset 0 0 0 1px rgba(255,255,255,0.03);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;
+  position:relative;
+}
+/* Phone case crack */
+.case-phone::after{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,transparent 44%,rgba(255,255,255,0.06) 45%,rgba(255,255,255,0.04) 47%,transparent 48%);
+  border-radius:22px;pointer-events:none;
+}
+.case-symbol-wrap{
+  width:64px;height:64px;border-radius:50%;
+  border:1.5px solid rgba(255,159,10,0.25);
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 0 20px rgba(255,159,10,0.08);
+}
+.case-symbol{
+  font-size:28px;opacity:.7;
+}
+.case-initials{
+  font-size:10px;color:rgba(255,255,255,0.3);letter-spacing:3px;font-family:'DM Mono',monospace;
+}
+.case-caption{font-size:13px;color:rgba(245,240,232,0.5);text-align:center;max-width:280px;line-height:1.75;font-family:'Newsreader',serif;font-style:italic}
+.case-btn{
+  font-size:11px;color:rgba(255,159,10,0.65);border:1px solid rgba(255,159,10,0.2);
+  padding:9px 24px;cursor:pointer;letter-spacing:2px;text-transform:uppercase;
+  background:transparent;font-family:'Special Elite',serif;transition:all .2s;
+}
+.case-btn:hover{color:rgba(255,159,10,1);border-color:rgba(255,159,10,0.5);background:rgba(255,159,10,0.05)}
+
+/* ═══════════════════════════════════════
+   LAPTOP PANEL (scholar search)
+═══════════════════════════════════════ */
+#laptopPanel{
+  position:fixed;inset:0;z-index:200;
+  display:none;flex-direction:column;background:var(--wood-dark);
+}
+#laptopPanel.on{display:flex}
+.lp-toolbar{
+  flex-shrink:0;height:44px;background:#1c1c1e;border-bottom:1px solid rgba(255,255,255,0.06);
+  display:flex;align-items:center;gap:10px;padding:0 14px;
+}
+.lp-close{
+  font-size:14px;color:var(--blue);cursor:pointer;font-family:'-apple-system',sans-serif;
+  padding:2px 8px;
+}
+.lp-close:hover{opacity:.75}
+.lp-title{font-size:13px;font-weight:600;color:#fff;font-family:'-apple-system',sans-serif;flex:1;text-align:center}
+.lp-body{flex:1;display:flex;flex-direction:column;background:#f4f2ee;overflow:hidden}
+
+/* Search engine UI */
+.se-header{padding:16px 18px 12px;background:#fff;border-bottom:1px solid #e8e4de}
+.se-logo{font-family:'Special Elite',serif;font-size:22px;color:#1a1a2e;margin-bottom:10px}
+.se-logo em{color:#dc2626;font-style:normal}
+.se-row{display:flex;gap:8px}
+.se-inp{
+  flex:1;border:1.5px solid #c8c2b6;border-radius:22px;
+  padding:7px 16px;font-size:13px;font-family:'DM Mono',monospace;
+  color:#222;outline:none;transition:border-color .2s;background:#fff;
+}
+.se-inp:focus{border-color:#4a90d9;box-shadow:0 0 0 3px rgba(74,144,217,0.1)}
+.se-btn{
+  background:#2563eb;color:#fff;border:none;border-radius:22px;
+  padding:7px 16px;font-size:12px;cursor:pointer;font-family:'DM Mono',monospace;
+  white-space:nowrap;transition:background .15s;
+}
+.se-btn:hover{background:#1d4ed8}
+.se-btn:disabled{background:#9ca3af;cursor:not-allowed}
+.se-hint{font-size:10px;color:#999;font-family:'DM Mono',monospace;margin-top:6px}
+.se-results{flex:1;overflow-y:auto;background:#f4f2ee}
+.se-results::-webkit-scrollbar{width:4px}
+.se-results::-webkit-scrollbar-thumb{background:#ccc}
+.sr-item{padding:12px 18px;border-bottom:1px solid #ede9e2;cursor:pointer;transition:background .1s}
+.sr-item:hover{background:#edeae4}
+.sr-url{font-size:10px;color:#15803d;font-family:'DM Mono',monospace;margin-bottom:2px}
+.sr-title{font-size:14px;color:#1a0dab;margin-bottom:3px;font-family:'Newsreader',serif}
+.sr-snip{font-size:12px;color:#4d4d4d;line-height:1.65;font-family:'Newsreader',serif}
+.sr-snip .hl{background:#fff3cd;font-weight:600}
+.se-loading{padding:24px;text-align:center;font-size:12px;color:#888;font-family:'DM Mono',monospace}
+.se-empty{padding:24px;font-size:13px;color:#666;font-family:'Newsreader',serif;font-style:italic}
+.se-code-found{
+  margin:12px;padding:14px;background:#1a0505;border:1px solid rgba(255,59,48,0.2);
+  border-radius:8px;
+}
+.se-code-t{font-size:12px;font-weight:600;color:#dc2626;margin-bottom:8px;font-family:'-apple-system',sans-serif}
+.se-code-b{font-size:12px;color:rgba(255,200,200,0.75);line-height:1.8;font-family:'DM Mono',monospace}
+
+/* ═══════════════════════════════════════
+   PHONE PANEL (full phone UI)
+═══════════════════════════════════════ */
+#phonePanel{
+  position:fixed;inset:0;z-index:300;
+  display:none;flex-direction:column;align-items:center;justify-content:center;
+  background:rgba(0,0,0,0.88);backdrop-filter:blur(8px);cursor:pointer;
+}
+#phonePanel.on{display:flex}
+#phoneBg{display:none}
+#phoneCard{
+  width:300px;flex-shrink:0;background:transparent;
+  display:flex;flex-direction:column;align-items:center;
+  justify-content:center;padding:0;gap:10px;cursor:default;
+}
+.pp-hint{
+  font-size:10px;color:rgba(255,255,255,0.2);letter-spacing:2px;
+  text-transform:uppercase;margin-bottom:12px;font-family:'DM Mono',monospace;
+}
+.pp-close{
+  margin-top:10px;font-size:12px;color:rgba(255,255,255,0.5);
+  cursor:pointer;letter-spacing:1px;font-family:'DM Mono',monospace;
+  padding:8px 24px;border:1px solid rgba(255,255,255,0.18);border-radius:3px;
+  transition:all .2s;background:rgba(0,0,0,0.4);flex-shrink:0;
+}
+.pp-close:hover{color:rgba(255,255,255,0.85);border-color:rgba(255,255,255,0.4);background:rgba(255,255,255,0.06)}
+
+/* ── PHONE SHELL ── */
+.ph{
+  width:240px;height:490px;background:#000;border-radius:40px;
+  border:1px solid #2a2a2a;outline:6px solid #111;
+  box-shadow:0 0 0 7px #0a0a0a,0 60px 120px rgba(0,0,0,0.95);
+  overflow:hidden;position:relative;display:flex;flex-direction:column;
+  flex-shrink:0;
+}
+.ph::before{content:'';position:absolute;inset:0;background:linear-gradient(128deg,rgba(255,255,255,0.04) 0%,transparent 40%);pointer-events:none;z-index:100}
+.ph::after{content:'';position:absolute;inset:0;background:linear-gradient(136deg,transparent 43%,rgba(255,255,255,0.05) 44%,rgba(255,255,255,0.03) 46%,transparent 48%);pointer-events:none;z-index:100}
+.ph-notch{position:absolute;top:8px;left:50%;transform:translateX(-50%);width:85px;height:22px;background:#000;border-radius:12px;z-index:200}
+.ph-sb{
+  position:relative;z-index:10;display:flex;align-items:center;justify-content:space-between;
+  padding:11px 16px 4px;flex-shrink:0;
+}
+.ph-t{font-size:12px;font-weight:600;color:#fff;letter-spacing:-.2px;font-family:'-apple-system','Helvetica Neue',sans-serif}
+.ph-icons{display:flex;align-items:center;gap:4px}
+.ph-bars{display:flex;gap:1.5px;align-items:flex-end;height:9px}
+.ph-bars span{width:2.5px;border-radius:.5px;background:rgba(255,255,255,0.85)}
+.ph-batt{display:flex;align-items:center;gap:2px}
+.ph-batt-b{width:18px;height:9px;border:1.5px solid rgba(255,255,255,0.5);border-radius:2px;position:relative;padding:1px}
+.ph-batt-b::after{content:'';position:absolute;right:-3px;top:50%;transform:translateY(-50%);width:1.5px;height:4px;background:rgba(255,255,255,0.5);border-radius:0 1px 1px 0}
+.ph-batt-fill{width:12%;height:100%;background:#ff453a;border-radius:.5px;transition:width .5s,background .5s}
+.ph-battpct{font-size:9px;color:rgba(255,255,255,0.65);font-family:'-apple-system',sans-serif}
+.ph-body{flex:1;position:relative;overflow:hidden}
+
+/* ── PHONE SCREENS ── */
+.pscr{position:absolute;inset:0;display:none;flex-direction:column}
+.pscr.on{display:flex}
+
+/* Lock */
+#pLock{background:linear-gradient(168deg,#0b1825,#050b14)}
+.lk-t{font-size:52px;font-weight:200;color:#fff;letter-spacing:-3px;line-height:1;font-family:'-apple-system',sans-serif;text-align:center;margin:14px 0 3px}
+.lk-d{font-size:11px;color:rgba(255,255,255,0.38);font-family:'-apple-system',sans-serif;text-align:center;margin-bottom:14px}
+.lk-notif{width:calc(100% - 24px);margin:0 12px 6px;background:rgba(255,255,255,0.09);border-radius:11px;padding:9px 11px;border:1px solid rgba(255,255,255,0.07)}
+.lk-notif .na{font-size:9px;color:rgba(255,255,255,0.38);text-transform:uppercase;letter-spacing:.8px;margin-bottom:2px;font-family:'-apple-system',sans-serif}
+.lk-notif .nm{font-size:10px;color:rgba(255,255,255,0.78);line-height:1.4;font-family:'-apple-system',sans-serif}
+.lk-pin-prompt{margin:10px 12px 0;font-size:10px;color:rgba(255,255,255,0.3);border:1px solid rgba(255,255,255,0.1);border-radius:16px;padding:6px 12px;cursor:pointer;font-family:'-apple-system',sans-serif;text-align:center;transition:all .18s;background:transparent}
+.lk-pin-prompt:hover{color:rgba(255,255,255,0.6);border-color:rgba(255,255,255,0.22)}
+
+/* PIN */
+#pPin{background:#000;align-items:center;padding:12px 8px}
+.pin-lbl{font-size:12px;color:#fff;margin-bottom:12px;font-family:'-apple-system',sans-serif}
+.pdots{display:flex;gap:12px;margin-bottom:18px}
+.pd{width:11px;height:11px;border-radius:50%;border:1.5px solid rgba(255,255,255,0.32);transition:all .12s}
+.pd.on{background:#fff;border-color:#fff}
+.pd.er{background:#ff3b30;border-color:#ff3b30;animation:sh .3s ease}
+@keyframes sh{0%,100%{transform:none}30%{transform:translateX(-6px)}70%{transform:translateX(6px)}}
+.kpad{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;width:190px}
+.kk{height:54px;border-radius:50%;background:rgba(255,255,255,0.1);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;user-select:none;transition:background .08s;font-family:'-apple-system',sans-serif}
+.kk:active,.kk:hover{background:rgba(255,255,255,0.2)}
+.kk .kn{font-size:22px;font-weight:300;color:#fff;line-height:1}
+.kk .ks{font-size:7px;color:rgba(255,255,255,0.38);letter-spacing:1px;margin-top:1px}
+.kk.gh{background:transparent;cursor:default;pointer-events:none}
+.kk.dl{background:transparent}
+.perr{font-size:10px;color:#ff3b30;min-height:15px;margin-top:7px;text-align:center;font-family:'-apple-system',sans-serif}
+
+/* Home */
+#pHome{background:#000}
+.hw{position:absolute;inset:0;background:radial-gradient(ellipse at 25% 25%,#1c3352 0%,transparent 60%),radial-gradient(ellipse at 80% 65%,#2a1848 0%,transparent 55%),linear-gradient(170deg,#0d1825,#070b14)}
+.hgrid{position:relative;z-index:3;padding:6px 10px 6px;display:grid;grid-template-columns:repeat(4,1fr);gap:10px 2px;flex:1}
+.happ{display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;opacity:0;animation:appin .22s ease forwards}
+@keyframes appin{from{opacity:0;transform:scale(0.78)}to{opacity:1;transform:scale(1)}}
+.happ:active .hic{transform:scale(.88)}
+.hic{width:44px;height:44px;border-radius:12px;position:relative;box-shadow:0 2px 10px rgba(0,0,0,0.5);transition:transform .1s;overflow:hidden;flex-shrink:0}
+.hic svg{width:100%;height:100%;display:block}
+.bdg{position:absolute;top:-4px;right:-4px;min-width:15px;height:15px;background:#ff3b30;border-radius:8px;border:1.5px solid #000;display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:700;color:#fff;padding:0 3px}
+.hlb{font-size:8px;color:rgba(255,255,255,0.78);text-align:center;text-shadow:0 1px 3px rgba(0,0,0,0.9);letter-spacing:.05px;line-height:1.2}
+.hdots{position:relative;z-index:3;display:flex;justify-content:center;gap:5px;padding:2px 0 4px}
+.hdot{width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,0.22)}
+.hdot.a{background:rgba(255,255,255,0.72)}
+.hdock{position:relative;z-index:3;margin:0 8px 10px;background:rgba(255,255,255,0.1);border-radius:18px;padding:8px 14px;display:flex;justify-content:space-around;border:1px solid rgba(255,255,255,0.06);backdrop-filter:blur(16px)}
+.hbar{height:16px;display:flex;align-items:center;justify-content:center;position:relative;z-index:3;flex-shrink:0}
+.hbar::before{content:'';width:70px;height:4px;background:rgba(255,255,255,0.3);border-radius:2px}
+
+/* Generic app screen */
+.appscr{position:absolute;inset:0;display:none;flex-direction:column;background:#000;font-family:'-apple-system','Helvetica Neue',sans-serif}
+.appscr.on{display:flex}
+.apphdr{background:rgba(28,28,30,0.98);padding:9px 12px 8px;border-bottom:1px solid rgba(255,255,255,0.07);flex-shrink:0;display:flex;align-items:center;gap:8px;backdrop-filter:blur(10px)}
+.apphdr-back{font-size:13px;color:#0a84ff;cursor:pointer;padding:2px 0;white-space:nowrap;flex-shrink:0}
+.apphdr-back:hover{opacity:.72}
+.apphdr-title{font-size:16px;font-weight:700;color:#fff;flex:1;text-align:center}
+.apphdr-r{width:36px}
+.app-body{flex:1;overflow-y:auto}
+.app-body::-webkit-scrollbar{width:0}
+
+/* Messages list */
+.conv-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid rgba(255,255,255,0.05);cursor:pointer;transition:background .1s;position:relative}
+.conv-item:hover{background:rgba(255,255,255,0.04)}
+.conv-ava{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:600;color:#fff;flex-shrink:0;position:relative}
+.conv-ava .unread-ring{position:absolute;inset:-2px;border-radius:50%;border:2px solid #0a84ff}
+.conv-info{flex:1;min-width:0}
+.conv-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:2px}
+.conv-name{font-size:13px;font-weight:600;color:#fff}
+.conv-time{font-size:10px;color:rgba(255,255,255,0.28);flex-shrink:0}
+.conv-preview-row{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.conv-preview{font-size:11px;color:rgba(255,255,255,0.35);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+.conv-preview.unread{color:rgba(255,255,255,0.62)}
+.conv-badge{min-width:17px;height:17px;background:#0a84ff;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:#fff;padding:0 3px;flex-shrink:0}
+
+/* Chat */
+.msg-hdr{background:rgba(28,28,30,0.98);padding:9px 12px 9px;display:flex;align-items:center;gap:9px;border-bottom:1px solid rgba(255,255,255,0.07);flex-shrink:0}
+.msg-back{font-size:13px;color:#0a84ff;cursor:pointer;padding:2px 0;white-space:nowrap;flex-shrink:0}
+.msg-back:hover{opacity:.72}
+.msg-avatar{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;color:#fff;flex-shrink:0}
+.msg-nm{font-size:13px;font-weight:600;color:#fff}
+.msg-sb2{font-size:9px;color:rgba(255,255,255,0.32);margin-top:1px}
+.mbody{flex:1;overflow-y:auto;padding:8px 10px;display:flex;flex-direction:column;gap:3px}
+.mbody::-webkit-scrollbar{width:0}
+.divdr{text-align:center;font-size:9px;color:rgba(255,255,255,0.25);margin:5px 0 3px;letter-spacing:.3px}
+.bub{max-width:82%;padding:7px 11px;border-radius:16px;font-size:11px;line-height:1.45;word-break:break-word}
+.bub.rcv{background:#2c2c2e;color:#fff;align-self:flex-start;border-bottom-left-radius:4px}
+.bub.snt{background:#0a84ff;color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
+.bub.draft{background:rgba(255,255,255,0.04);border:1px dashed rgba(255,255,255,0.15);color:rgba(255,255,255,0.3);font-style:italic;align-self:flex-end}
+.receipt{align-self:flex-end;font-size:9px;color:rgba(255,255,255,0.25);margin-top:-1px;margin-right:3px}
+.bub.typing{background:#2c2c2e;align-self:flex-start;display:flex;gap:4px;align-items:center;padding:10px 14px}
+.dot-p{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,0.45);animation:dp 1.2s ease infinite}
+.dot-p:nth-child(2){animation-delay:.2s}.dot-p:nth-child(3){animation-delay:.4s}
+@keyframes dp{0%,60%,100%{transform:none;opacity:.4}30%{transform:translateY(-4px);opacity:1}}
+.choices{flex-shrink:0;padding:5px 8px 8px;border-top:1px solid rgba(255,255,255,0.07);display:flex;flex-direction:column;gap:4px;background:#1c1c1e}
+.ch-lbl{font-size:9px;color:rgba(255,255,255,0.28);text-align:center;letter-spacing:.5px;text-transform:uppercase;margin-bottom:1px}
+.ch{background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.1);border-radius:12px;padding:6px 10px;font-size:10px;color:rgba(255,255,255,0.8);cursor:pointer;text-align:left;transition:all .12s;line-height:1.35}
+.ch:hover{background:rgba(10,132,255,0.15);border-color:rgba(10,132,255,0.4);color:#fff}
+.ch.disabled{opacity:.35;pointer-events:none}
+
+/* Notes */
+.note-item{padding:11px 12px;border-bottom:1px solid rgba(255,255,255,0.05);cursor:pointer;transition:background .1s}
+.note-item:hover{background:rgba(255,255,255,0.03)}
+.ni-title{font-size:13px;font-weight:500;color:#fff;margin-bottom:2px}
+.ni-preview{font-size:11px;color:rgba(255,255,255,0.3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ni-date{font-size:10px;color:rgba(255,255,255,0.2);margin-top:2px}
+.folder-row{display:flex;align-items:center;gap:10px;padding:11px 12px;border-bottom:1px solid rgba(255,255,255,0.05);cursor:pointer;transition:background .1s}
+.folder-row:hover{background:rgba(255,255,255,0.03)}
+.sec-h{padding:14px 12px 4px;font-size:11px;font-weight:600;color:rgba(255,255,255,0.3);text-transform:uppercase;letter-spacing:.5px}
+.note-body{padding:14px;font-size:13px;color:rgba(255,255,255,0.8);line-height:1.75;white-space:pre-wrap;font-family:'-apple-system',sans-serif;user-select:text;-webkit-user-select:text}
+.note-h1{font-size:18px;font-weight:700;color:#fff;margin-bottom:6px}
+.note-dt{font-size:10px;color:rgba(255,255,255,0.22);margin-bottom:14px}
+
+/* PIN overlay for folder */
+.ov-pin{position:absolute;inset:0;background:rgba(0,0,0,0.92);z-index:30;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px}
+.ov-pin.on{display:flex}
+.ov-title{font-size:15px;font-weight:600;color:#fff;font-family:'-apple-system',sans-serif}
+.ov-sub{font-size:11px;color:rgba(255,255,255,0.32);text-align:center;max-width:190px;line-height:1.55;font-family:'-apple-system',sans-serif}
+.ov-hint{font-size:10px;color:rgba(255,255,255,0.15);text-align:center;max-width:200px;line-height:1.55;font-family:'-apple-system',sans-serif}
+.ov-inp{background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);border-radius:8px;padding:9px 14px;color:#fff;font-size:18px;letter-spacing:8px;text-align:center;width:160px;outline:none;font-family:'DM Mono',monospace;transition:border-color .2s}
+.ov-inp:focus{border-color:#0a84ff}
+.ov-err{font-size:11px;color:#ff3b30;min-height:15px;font-family:'-apple-system',sans-serif}
+.ov-cancel{font-size:12px;color:#0a84ff;cursor:pointer;font-family:'-apple-system',sans-serif}
+
+/* Mail */
+.mail-item{display:flex;gap:8px;padding:10px 12px;border-bottom:1px solid rgba(255,255,255,0.05);cursor:pointer;transition:background .1s;align-items:flex-start}
+.mail-item:hover{background:rgba(255,255,255,0.03)}
+.mail-item.unread{background:rgba(10,132,255,0.04)}
+.mail-udot{width:7px;height:7px;border-radius:50%;background:#0a84ff;flex-shrink:0;margin-top:4px}
+.mail-udot.r{background:transparent}
+.mail-info{flex:1;min-width:0}
+.mail-from{font-size:12px;font-weight:600;color:#fff;margin-bottom:1px}
+.mail-item.unread .mail-from{font-weight:700}
+.mail-subj{font-size:10px;color:rgba(255,255,255,0.55);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:1px}
+.mail-prev{font-size:10px;color:rgba(255,255,255,0.27);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mail-time{font-size:10px;color:rgba(255,255,255,0.25);flex-shrink:0}
+.ev{padding:14px}
+.ev-sub{font-size:13px;font-weight:600;color:#fff;margin-bottom:10px;line-height:1.3;font-family:'-apple-system',sans-serif}
+.ev-from{font-size:10px;color:rgba(255,255,255,0.35);margin-bottom:2px;font-family:'-apple-system',sans-serif}
+.ev-from span{color:#0a84ff}
+.ev-date{font-size:10px;color:rgba(255,255,255,0.25);padding-bottom:14px;border-bottom:1px solid rgba(255,255,255,0.07);margin-bottom:12px;font-family:'-apple-system',sans-serif}
+.ev-body{font-size:12px;color:rgba(255,255,255,0.78);line-height:1.72;font-family:'-apple-system',sans-serif}
+
+/* Files */
+.file-row{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid rgba(255,255,255,0.05);cursor:pointer;transition:background .1s}
+.file-row:hover{background:rgba(255,255,255,0.03)}
+.file-ico{width:38px;height:38px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.file-nm{font-size:12px;font-weight:500;color:#fff;font-family:'-apple-system',sans-serif}
+.file-mt{font-size:10px;color:rgba(255,255,255,0.3);margin-top:1px;font-family:'-apple-system',sans-serif}
+.file-mt.w{color:rgba(255,69,58,.65)}
+
+/* Call log */
+.call-row{display:flex;align-items:center;gap:10px;padding:11px 12px;border-bottom:1px solid rgba(255,255,255,0.05)}
+.call-ico{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0}
+.call-nm{font-size:13px;font-weight:500;color:#fff;font-family:'-apple-system',sans-serif}
+.call-nm.miss{color:#ff3b30}
+.call-det{font-size:11px;color:rgba(255,255,255,0.28);margin-top:1px;font-family:'-apple-system',sans-serif}
+.call-tm{font-size:11px;color:rgba(255,255,255,0.25);flex-shrink:0;font-family:'-apple-system',sans-serif}
+
+/* Settings */
+.set-sec{background:rgba(255,255,255,0.05);border-radius:10px;margin:0 12px 12px;overflow:hidden}
+.set-row{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid rgba(255,255,255,0.05);cursor:pointer;transition:background .1s}
+.set-row:last-child{border-bottom:none}
+.set-row:hover{background:rgba(255,255,255,0.03)}
+.set-ico{width:26px;height:26px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0}
+.set-lbl{flex:1;font-size:13px;color:#fff;font-family:'-apple-system',sans-serif}
+.set-val{font-size:11px;color:rgba(255,255,255,0.28);font-family:'-apple-system',sans-serif}
+.set-chev{font-size:11px;color:rgba(255,255,255,0.18);font-family:'-apple-system',sans-serif}
+
+/* Camera */
+.cam-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;padding:2px}
+.cam-th{aspect-ratio:1;background:#1c1c1e;display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative;overflow:hidden;transition:opacity .12s}
+.cam-th:hover{opacity:.85}
+.cam-d{position:absolute;bottom:3px;left:3px;font-size:7px;color:rgba(255,255,255,0.5);background:rgba(0,0,0,0.5);padding:1px 3px;border-radius:2px;font-family:'-apple-system',sans-serif}
+
+/* Incoming call */
+#pCall{
+  position:absolute;inset:0;display:none;flex-direction:column;align-items:center;
+  z-index:40;background:linear-gradient(180deg,#1a0500,#000);
+}
+#pCall.on{display:flex}
+.pcall-bg{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 30%,rgba(220,38,38,0.1),transparent 65%);animation:cpbg 2s ease infinite}
+@keyframes cpbg{0%,100%{opacity:.5}50%{opacity:1}}
+.pcall-lbl{font-size:10px;color:rgba(255,80,80,0.5);letter-spacing:2px;text-transform:uppercase;margin-top:22px;position:relative;z-index:2;font-family:'-apple-system',sans-serif}
+.pcall-ring{width:80px;height:80px;border-radius:50%;border:2px solid rgba(255,80,80,0.2);display:flex;align-items:center;justify-content:center;animation:cring 1.8s ease infinite;position:relative;z-index:2;margin:14px 0 10px}
+@keyframes cring{0%,100%{box-shadow:0 0 0 0 rgba(255,80,80,0.12)}50%{box-shadow:0 0 0 16px rgba(255,80,80,0)}}
+.pcall-inner{width:66px;height:66px;border-radius:50%;background:rgba(220,38,38,0.1);display:flex;align-items:center;justify-content:center;font-size:28px;color:rgba(255,80,80,0.65)}
+.pcall-who{font-size:22px;font-weight:300;color:rgba(255,80,80,0.85);font-family:'-apple-system',sans-serif;position:relative;z-index:2}
+.pcall-type{font-size:12px;color:rgba(255,255,255,0.28);margin-top:4px;position:relative;z-index:2;font-family:'-apple-system',sans-serif}
+.pcall-note{font-size:11px;color:rgba(255,255,255,0.18);text-align:center;padding:0 24px;line-height:1.75;margin-top:14px;position:relative;z-index:2;font-family:'-apple-system',sans-serif}
+.pcall-actions{display:flex;gap:48px;margin-top:auto;margin-bottom:30px;position:relative;z-index:2}
+.pcall-btn{display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer}
+.pcall-btn-ico{width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;transition:transform .12s}
+.pcall-btn:active .pcall-btn-ico{transform:scale(.88)}
+.pcall-btn.dec .pcall-btn-ico{background:#ff3b30}
+.pcall-btn.acc .pcall-btn-ico{background:#30d158;animation:acpulse 1.4s ease infinite}
+@keyframes acpulse{0%,100%{box-shadow:0 0 0 0 rgba(48,209,88,.3)}50%{box-shadow:0 0 0 10px rgba(48,209,88,0)}}
+.pcall-btn-lbl{font-size:11px;color:rgba(255,255,255,0.4);font-family:'-apple-system',sans-serif}
+
+/* VM */
+.vm-wave{background:#1c1c1e;border-radius:8px;padding:12px 8px;display:flex;align-items:center;gap:2px;height:46px;overflow:hidden;margin-bottom:14px}
+.vm-b{border-radius:2px;background:rgba(255,255,255,0.18);flex-shrink:0}
+.vm-tr{font-size:13px;color:rgba(255,255,255,0.7);font-style:italic;line-height:1.75;border-left:2px solid rgba(255,255,255,0.1);padding-left:12px;font-family:'-apple-system',sans-serif;margin-bottom:16px}
+.vm-note{background:rgba(255,69,58,.06);border:1px solid rgba(255,69,58,.15);border-radius:8px;padding:12px;font-size:11px;color:rgba(255,100,80,.75);line-height:1.7;font-family:'-apple-system',sans-serif}
+
+/* Android nav */
+.and-nav{background:#0a0a0a;display:flex;align-items:center;justify-content:space-around;padding:6px 0 8px;border-top:1px solid rgba(255,255,255,0.04);flex-shrink:0}
+.nav-b{display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;padding:3px 16px;opacity:.5;transition:opacity .15s,transform .1s;background:none;border:none}
+.nav-b:hover{opacity:.85}
+.nav-b:active{opacity:1;transform:scale(.88)}
+.nav-home-i{width:18px;height:18px;border-radius:50%;border:2px solid rgba(255,255,255,0.7)}
+.nav-rec-i{width:14px;height:14px;border:2px solid rgba(255,255,255,0.7);border-radius:3px}
+
+/* ═══════════════════════════════════════
+   DOOR KEYPAD OVERLAY
+═══════════════════════════════════════ */
+#doorOverlay{
+  position:fixed;inset:0;background:rgba(0,0,0,0.92);z-index:400;
+  display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+}
+#doorOverlay.on{display:flex}
+.dk-title{font-size:16px;font-weight:600;color:#fff;font-family:'-apple-system',sans-serif}
+.dk-sub{font-size:12px;color:rgba(255,255,255,0.3);font-family:'-apple-system',sans-serif;text-align:center;max-width:220px;line-height:1.65}
+.dk-display{
+  background:#111;border:1px solid rgba(255,255,255,0.1);border-radius:6px;
+  padding:12px 20px;font-size:22px;letter-spacing:8px;color:#fff;
+  font-family:'DM Mono',monospace;min-width:160px;text-align:center;
+  min-height:48px;
+}
+.dk-kpad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:200px}
+.dk-k{
+  height:52px;background:rgba(255,255,255,0.08);border-radius:8px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:20px;font-weight:300;color:#fff;cursor:pointer;
+  font-family:'-apple-system',sans-serif;transition:background .1s;
+}
+.dk-k:hover{background:rgba(255,255,255,0.14)}
+.dk-k:active{background:rgba(255,255,255,0.22)}
+.dk-k.ghost{background:transparent;cursor:default}
+.dk-err{font-size:12px;color:#ff3b30;min-height:18px;font-family:'-apple-system',sans-serif}
+.dk-hint{font-size:11px;color:rgba(255,255,255,0.18);font-family:'-apple-system',sans-serif;text-align:center;max-width:220px;line-height:1.6}
+.dk-cancel{font-size:13px;color:rgba(255,255,255,0.3);cursor:pointer;font-family:'-apple-system',sans-serif;padding:6px 14px}
+.dk-cancel:hover{color:rgba(255,255,255,0.6)}
+
+/* ═══════════════════════════════════════
+   ESCAPE CUTSCENE
+═══════════════════════════════════════ */
+#escapeCine{
+  position:fixed;inset:0;background:#000;z-index:500;
+  display:none;flex-direction:column;align-items:center;justify-content:center;
+  padding:40px;text-align:center;
+}
+#escapeCine.on{display:flex}
+.ec-line{font-family:'Special Elite',serif;font-size:16px;color:rgba(255,255,255,0);line-height:2.4;max-width:440px;transition:color .9s;min-height:26px}
+.ec-line.on{color:rgba(255,255,255,0.7)}
+.ec-line.dim{color:rgba(255,255,255,0.2)!important}
+.ec-line.acc{color:rgba(255,159,10,0.85)!important}
+.ec-line.red{color:rgba(255,80,75,0.8)!important}
+.ec-next{
+  margin-top:48px;font-family:'Special Elite',serif;font-size:12px;
+  color:rgba(255,255,255,0.3);letter-spacing:2px;text-transform:uppercase;
+  border:1px solid rgba(255,255,255,0.12);padding:10px 28px;cursor:pointer;
+  background:transparent;opacity:0;pointer-events:none;transition:all .3s;
+}
+.ec-next.on{opacity:1;pointer-events:auto}
+.ec-next:hover{color:rgba(255,255,255,0.6);border-color:rgba(255,255,255,0.3)}
+
+/* Floating notes button */
+#notesbtn{position:fixed;bottom:24px;right:24px;width:44px;height:44px;border-radius:50%;background:#fde68a;box-shadow:0 4px 20px rgba(0,0,0,0.5);display:none;align-items:center;justify-content:center;cursor:pointer;z-index:300;border:none;font-size:18px;transition:transform .15s}
+#notesbtn.show{display:flex}
+#notesbtn:hover{transform:scale(1.08)}
+#notespanel{position:fixed;bottom:0;left:0;right:0;background:#1c1a14;border-top:1px solid rgba(255,220,100,0.15);border-radius:18px 18px 0 0;z-index:400;transform:translateY(100%);transition:transform .35s cubic-bezier(0.32,0.72,0,1);max-width:480px;margin:0 auto;box-shadow:0 -20px 60px rgba(0,0,0,0.8)}
+#notespanel.open{transform:translateY(0)}
+.np-handle{width:36px;height:4px;background:rgba(255,255,255,0.2);border-radius:2px;margin:10px auto 0}
+.np-hdr{display:flex;align-items:center;justify-content:space-between;padding:12px 18px 0}
+.np-title{font-family:'Special Elite',serif;font-size:12px;color:rgba(255,220,100,0.65);letter-spacing:1px;text-transform:uppercase}
+.np-close{font-size:18px;color:rgba(255,255,255,0.3);cursor:pointer;padding:2px 4px;background:none;border:none;transition:color .15s}
+.np-close:hover{color:rgba(255,255,255,0.6)}
+.np-body{display:flex;gap:10px;padding:14px 14px 20px;overflow-x:auto}
+.np-body::-webkit-scrollbar{height:0}
+.np-stk{flex-shrink:0;width:148px;min-height:110px;padding:8px 10px;transform:rotate(-1.2deg)}
+.np-stk:nth-child(2){transform:rotate(.9deg);background:#c7f2c7!important}
+.np-stk:nth-child(3){transform:rotate(-.6deg);background:#c7e8f7!important}
+.np-top{height:5px;margin:-8px -10px 7px;background:rgba(0,0,0,0.08)}
+.np-lbl{font-family:'Special Elite',serif;font-size:9px;color:rgba(0,0,0,0.35);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px}
+.np-ta{font-family:'Special Elite',serif;font-size:11px;color:#3d3020;line-height:1.8;min-height:66px;outline:none;background:transparent;border:none;resize:none;width:100%}
+.np-ta::placeholder{color:rgba(0,0,0,0.2)}
+.plist{list-style:none;margin-top:4px}
+.plist li{font-family:'Special Elite',serif;font-size:10px;color:#3d3020;padding:2px 0;border-bottom:1px dashed rgba(0,0,0,0.1);display:flex;justify-content:space-between}
+.plist li.ok{color:#15803d;font-weight:bold}
+.plist li.no{text-decoration:line-through;color:rgba(0,0,0,0.28)}
+.ptrow{display:flex;align-items:center;gap:5px;margin-top:6px}
+.ptinp{font-family:'Special Elite',serif;font-size:14px;background:transparent;border:none;border-bottom:1px solid rgba(0,0,0,0.25);width:46px;outline:none;color:#1a1208;text-align:center;letter-spacing:3px}
+.ptbtn{font-family:'Special Elite',serif;font-size:9px;background:#3d3020;color:#fde68a;border:none;padding:3px 7px;cursor:pointer}
+
+/* ── PAUSE MODAL ── */
+#pauseModal{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.82);backdrop-filter:blur(10px)}
+#pauseModal.on{display:flex}
+.pm-box{background:#0d0d18;border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:32px 28px;max-width:320px;width:90%;text-align:center}
+.pm-title{font-family:'Courier New',monospace;font-size:13px;color:rgba(255,255,255,.35);letter-spacing:3px;text-transform:uppercase;margin-bottom:8px}
+.pm-big{font-family:Georgia,serif;font-size:32px;color:#fff;letter-spacing:-1px;margin-bottom:24px}
+.pm-btn{display:block;width:100%;padding:13px;border-radius:8px;font-size:12px;letter-spacing:2px;text-transform:uppercase;cursor:pointer;font-family:'Courier New',monospace;font-weight:500;transition:all .2s;border:1px solid transparent;margin-bottom:10px}
+.pm-continue{background:rgba(255,255,255,.1);color:#fff}
+.pm-continue:hover{background:rgba(255,255,255,.2)}
+.pm-home{background:rgba(255,59,48,.1);color:rgba(255,100,80,.9);border-color:rgba(255,59,48,.25)}
+.pm-home:hover{background:rgba(255,59,48,.22);color:#fff}
+.pm-sub{font-size:10px;color:rgba(255,255,255,.18);font-family:'Courier New',monospace;margin-top:6px;line-height:1.6}
+.pause-fab{position:fixed;top:50px;left:50%;transform:translateX(-50%);z-index:600;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:5px 16px;font-size:10px;color:rgba(255,255,255,.4);cursor:pointer;font-family:'Courier New',monospace;letter-spacing:2px;transition:all .2s}
+.pause-fab:hover{color:#fff;border-color:rgba(255,255,255,.35);background:rgba(0,0,0,.8)}
+</style>
+</head>
+<body>
+<button class="pause-fab" id="pauseFab" onclick="pauseGame()">&#9646;&#9646; PAUSE</button>
+
+<!-- TITLE CARD -->
+<div id="titlecard">
+  <div class="tc-eyebrow">Chapter 1</div>
+  <div class="tc-title">DEAD SIGNAL</div>
+  <div class="tc-sub">The Library</div>
+  <div class="tc-chapter">Thursday, October 17 · 6:43 PM · University Library, Section B</div>
+</div>
+
+<!-- GAME -->
+<div id="game">
+  <!-- HUD -->
+  <div id="hud">
+    <div class="hud-left">Dead Signal · Ch.1</div>
+    <div class="hud-phase">
+      <div class="phase-dot active" id="pd0" title="Find the phone"></div>
+      <div class="phase-dot" id="pd1" title="Identify the owner"></div>
+      <div class="phase-dot" id="pd2" title="Unlock the phone"></div>
+      <div class="phase-dot" id="pd3" title="Find the escape code"></div>
+      <div class="phase-dot" id="pd4" title="Escape"></div>
+    </div>
+    <div class="hud-right" id="hudtip">Look around</div>
+  </div>
+
+  <!-- LIBRARY ROOM -->
+  <div id="room">
+    <div class="r-wall"></div>
+    <div class="r-ceiling"></div>
+    <div class="r-floor"></div>
+
+    <!-- Window + moonlight -->
+    <div class="r-window">
+      <div class="r-moon"></div>
+    </div>
+    <div class="r-moonbeam"></div>
+
+    <!-- Bookshelf with books -->
+    <div class="r-shelf" onclick="clickShelf()">
+      <div class="r-books">
+        <div class="brow">
+          <div class="bspine" style="--c:#6b3a2a;width:10px;height:48px"></div>
+          <div class="bspine" style="--c:#2a4a6b;width:8px;height:52px"></div>
+          <div class="bspine" style="--c:#4a6b2a;width:7px;height:44px"></div>
+          <div class="bspine" style="--c:#6b5a2a;width:11px;height:50px"></div>
+          <div class="bspine" style="--c:#4a2a6b;width:8px;height:46px"></div>
+          <div class="bspine" style="--c:#2a6b5a;width:9px;height:54px"></div>
+          <div class="bspine" style="--c:#6b2a3a;width:7px;height:48px"></div>
+          <div class="bspine" style="--c:#3a5a2a;width:12px;height:42px"></div>
+        </div>
+        <div class="brow">
+          <div class="bspine" style="--c:#5a2a2a;width:9px;height:46px"></div>
+          <div class="bspine" style="--c:#2a3a6b;width:11px;height:50px"></div>
+          <div class="bspine" style="--c:#5a6b2a;width:8px;height:44px"></div>
+          <div class="bspine" style="--c:#6b4a2a;width:7px;height:52px"></div>
+          <div class="bspine" style="--c:#2a6b4a;width:10px;height:48px"></div>
+          <div class="bspine" style="--c:#6b2a5a;width:9px;height:46px"></div>
+          <div class="bspine" style="--c:#3a4a2a;width:11px;height:50px"></div>
+          <div class="bspine" style="--c:#4a2a4a;width:8px;height:44px"></div>
+        </div>
+        <div class="brow">
+          <div class="bspine" style="--c:#6b3a2a;width:12px;height:50px"></div>
+          <div class="bspine" style="--c:#2a5a6b;width:8px;height:46px"></div>
+          <div class="bspine" style="--c:#4a6b3a;width:9px;height:52px"></div>
+          <div class="bspine" style="--c:#6b5a3a;width:7px;height:44px"></div>
+          <div class="bspine" style="--c:#3a2a6b;width:10px;height:48px"></div>
+          <div class="bspine" style="--c:#2a6b3a;width:11px;height:50px"></div>
+          <div class="bspine" style="--c:#6b2a4a;width:8px;height:46px"></div>
+        </div>
+        <div class="brow">
+          <div class="bspine" style="--c:#4a3a2a;width:8px;height:44px"></div>
+          <div class="bspine" style="--c:#2a4a5a;width:10px;height:50px"></div>
+          <div class="bspine" style="--c:#5a6b4a;width:9px;height:46px"></div>
+          <div class="bspine" style="--c:#6b4a3a;width:11px;height:52px"></div>
+          <div class="bspine" style="--c:#2a5a4a;width:8px;height:44px"></div>
+          <div class="bspine" style="--c:#5a2a6b;width:7px;height:48px"></div>
+          <div class="bspine" style="--c:#3a6b2a;width:12px;height:46px"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Lamp -->
+    <div class="r-lamp-base"></div>
+    <div class="r-lamp-arm"></div>
+    <div class="r-lamp-head"></div>
+    <div class="r-lamp-glow"></div>
+
+    <!-- Desk -->
+    <div class="r-desk">
+      <div class="r-desk-leg-l"></div>
+      <div class="r-desk-leg-r"></div>
+    </div>
+
+    <!-- Laptop on desk -->
+    <div class="r-laptop" onclick="openLaptop()" id="laptopHot">
+      <div class="r-laptop-screen">
+        <div class="r-laptop-glow" id="laptopGlowTxt">scholar search</div>
+      </div>
+    </div>
+    <div class="r-laptop-base"></div>
+
+    <!-- Round table -->
+    <div class="r-table-top"></div>
+    <div class="r-table-leg"></div>
+
+    <!-- Phone on table -->
+    <div class="r-phone-obj" id="phoneHot" onclick="clickPhone()">
+      <div class="r-symbol">
+        <svg width="100%" height="100%" viewBox="0 0 40 70">
+          <circle cx="20" cy="35" r="14" fill="none" stroke="rgba(255,220,100,0.35)" stroke-width="1"/>
+          <text x="20" y="31" text-anchor="middle" font-size="12" fill="rgba(255,220,100,0.4)" font-family="serif">Ω</text>
+          <text x="20" y="42" text-anchor="middle" font-size="5" fill="rgba(255,220,100,0.25)" font-family="monospace" letter-spacing="1">A·M</text>
+        </svg>
+      </div>
+    </div>
+
+    <!-- Door -->
+    <div class="r-door" onclick="clickDoor()">
+      <div class="r-door-handle"></div>
+    </div>
+    <!-- Keypad beside door -->
+    <div class="r-keypad" onclick="clickDoor()">
+      <div class="r-keypad-light" id="keypadLight"></div>
+    </div>
+
+    <!-- Hover labels -->
+    <div class="r-label" id="lbl-phone" style="bottom:42%;right:15%">Pick up phone</div>
+    <div class="r-label" id="lbl-laptop" style="bottom:54%;left:28%">Library computer</div>
+    <div class="r-label" id="lbl-door" style="top:38%;right:16%">Locked door</div>
+    <div class="r-label" id="lbl-shelf" style="top:50%;left:22%">Bookshelf</div>
+  </div>
+
+  <!-- NARRATIVE BAR -->
+  <div id="narbar">
+    <div class="nar-ico">📖</div>
+    <div id="nartext">The library is <em>locked</em>. Every exit sealed. You're alone in Section B and your phone is dead. Someone left something on the table near the window.</div>
+    <div id="narhint">click to interact</div>
+  </div>
+</div>
+
+<!-- PHONE CASE OVERLAY -->
+<div id="caseOverlay">
+  <div class="case-phone">
+    <div class="case-symbol-wrap">
+      <svg width="64" height="64" viewBox="0 0 64 64">
+        <circle cx="32" cy="32" r="28" fill="none" stroke="rgba(255,200,80,0.35)" stroke-width="1.5"/>
+        <circle cx="32" cy="32" r="22" fill="none" stroke="rgba(255,200,80,0.15)" stroke-width="1"/>
+        <text x="32" y="36" text-anchor="middle" font-size="22" fill="rgba(255,200,80,0.6)" font-family="Georgia,serif">Ω</text>
+        <text x="32" y="50" text-anchor="middle" font-size="7" fill="rgba(255,200,80,0.3)" font-family="monospace" letter-spacing="2">A · M</text>
+      </svg>
+    </div>
+    <div class="case-initials">PERSONAL DEVICE</div>
+  </div>
+  <div class="case-caption">There's a symbol on the case.<br>A Greek omega. Two initials beneath it.<br><em>A · M</em><br><br>You've seen that symbol somewhere.</div>
+  <button class="case-btn" onclick="afterCaseInspect()">Search for this symbol →</button>
+  <div onclick="document.getElementById('caseOverlay').classList.remove('on')" style="font-size:11px;color:rgba(255,255,255,0.2);cursor:pointer;letter-spacing:1px;font-family:'DM Mono',monospace;margin-top:-4px;padding:6px 16px">dismiss — look around first</div>
+</div>
+
+<!-- LAPTOP PANEL -->
+<div id="laptopPanel">
+  <div class="lp-toolbar">
+    <div class="lp-close" onclick="closeLaptop()">← Close</div>
+    <div class="lp-title">Scholar Search — Library Terminal</div>
+    <div style="width:60px"></div>
+  </div>
+  <div class="lp-body">
+    <div class="se-header">
+      <div class="se-logo">Schol<em>a</em>r Search</div>
+      <div class="se-row">
+        <input class="se-inp" id="seInp" placeholder='"Arya Menon" or "omega symbol AM university"' onkeydown="if(event.key==='Enter')doSearch()">
+        <button class="se-btn" id="seBtn" onclick="doSearch()">Search</button>
+      </div>
+      <div class="se-hint" id="seHint">🔍 Search to investigate. Click any result to expand.</div>
+    </div>
+    <div class="se-results" id="seResults">
+      <div class="se-empty">Enter a search to begin investigating.</div>
+    </div>
+  </div>
+</div>
+
+<!-- PHONE PANEL -->
+<div id="phonePanel" onclick="closePhone()">
+  <!-- Left side: click to go back to room -->
+  <div id="phoneBg" onclick="closePhone()">
+    <div id="phoneBgHint">← Put down &amp; return to library</div>
+  </div>
+  <!-- Right side: phone card -->
+  <div id="phoneCard" onclick="event.stopPropagation()">
+  <div class="pp-hint" id="ppHint">FOUND PHONE · 12%</div>
+  <div class="ph" id="mainphone">
+    <div class="ph-notch"></div>
+    <div class="ph-sb">
+      <div class="ph-t" id="pht">--:--</div>
+      <div class="ph-icons">
+        <div class="ph-bars"><span style="height:3px"></span><span style="height:5px"></span><span style="height:7px"></span><span style="height:9px;opacity:.25"></span></div>
+        <div class="ph-batt"><div class="ph-batt-b"><div class="ph-batt-fill" id="pbf"></div></div><div class="ph-battpct" id="pbp">12%</div></div>
+      </div>
+    </div>
+    <div class="ph-body">
+
+      <!-- LOCK -->
+      <div class="pscr on" id="pLock" style="align-items:center;padding:14px 0">
+        <div style="width:100%;display:flex;align-items:center;padding:0 8px 2px"><span onclick="closePhone()" style="font-size:12px;color:rgba(255,255,255,0.28);cursor:pointer;font-family:'-apple-system',sans-serif;padding:4px 6px">← Library</span></div>
+        <div class="lk-t" id="lkt">--:--</div>
+        <div class="lk-d">Thursday, October 17</div>
+        <div class="lk-notif"><div class="na">💬 Messages · Riya</div><div class="nm">where is she. please. someone tell me where she is</div></div>
+        <div class="lk-notif" style="opacity:.5"><div class="na">CA CampusAssist</div><div class="nm">Sync complete. 1 new item added.</div></div>
+        <div class="lk-pin-prompt" onclick="showPinScr()">Enter Passcode →</div>
+      </div>
+
+      <!-- PIN -->
+      <div class="pscr" id="pPin" style="align-items:center;padding:10px 6px;background:#000">
+        <div style="width:100%;display:flex;align-items:center;padding:0 8px 6px"><span onclick="closePhone()" style="font-size:12px;color:rgba(255,255,255,0.3);cursor:pointer;font-family:'-apple-system',sans-serif;padding:4px 6px">← Library</span></div>
+        <div class="pin-lbl">Enter Passcode</div>
+        <div class="pdots"><div class="pd" id="d0"></div><div class="pd" id="d1"></div><div class="pd" id="d2"></div><div class="pd" id="d3"></div></div>
+        <div class="kpad">
+          <div class="kk" onclick="pk('1')"><div class="kn">1</div></div>
+          <div class="kk" onclick="pk('2')"><div class="kn">2</div><div class="ks">ABC</div></div>
+          <div class="kk" onclick="pk('3')"><div class="kn">3</div><div class="ks">DEF</div></div>
+          <div class="kk" onclick="pk('4')"><div class="kn">4</div><div class="ks">GHI</div></div>
+          <div class="kk" onclick="pk('5')"><div class="kn">5</div><div class="ks">JKL</div></div>
+          <div class="kk" onclick="pk('6')"><div class="kn">6</div><div class="ks">MNO</div></div>
+          <div class="kk" onclick="pk('7')"><div class="kn">7</div><div class="ks">PQRS</div></div>
+          <div class="kk" onclick="pk('8')"><div class="kn">8</div><div class="ks">TUV</div></div>
+          <div class="kk" onclick="pk('9')"><div class="kn">9</div><div class="ks">WXYZ</div></div>
+          <div class="kk gh"></div>
+          <div class="kk" onclick="pk('0')"><div class="kn">0</div></div>
+          <div class="kk dl" onclick="pkdel()"><div class="kn" style="font-size:15px">⌫</div></div>
+        </div>
+        <div class="perr" id="perr"></div>
+      </div>
+
+      <!-- HOME -->
+      <div class="pscr" id="pHome" style="flex-direction:column">
+        <div class="hw"></div>
+        <div class="hgrid" id="hgrid"></div>
+        <div class="hdots"><div class="hdot a"></div><div class="hdot"></div></div>
+        <div class="hdock" id="hdock"></div>
+        <div class="hbar"></div>
+      </div>
+
+      <!-- MESSAGES LIST -->
+      <div class="appscr" id="sMsgList">
+        <div class="apphdr"><div class="apphdr-back" onclick="goHome()">‹ Home</div><div class="apphdr-title">Messages</div><div class="apphdr-r"></div></div>
+        <div class="app-body">
+          <div class="conv-item" onclick="openChat('riya')">
+            <div class="conv-ava" style="background:linear-gradient(135deg,#5e5ce6,#bf5af2)">R<div class="unread-ring"></div></div>
+            <div class="conv-info"><div class="conv-top"><div class="conv-name">Riya</div><div class="conv-time">now</div></div><div class="conv-preview-row"><div class="conv-preview unread">where is she. please. someone tell me where she is</div><div class="conv-badge">4</div></div></div>
+          </div>
+          <div class="conv-item" onclick="openChat('r')">
+            <div class="conv-ava" style="background:#2c2c2e;color:rgba(255,255,255,0.3)">R</div>
+            <div class="conv-info"><div class="conv-top"><div class="conv-name" style="color:rgba(255,255,255,0.5)">R</div><div class="conv-time" style="color:rgba(255,255,255,0.2)">11d</div></div><div class="conv-preview-row"><div class="conv-preview" style="font-style:italic;color:rgba(255,255,255,0.22)">then how am i supposed to—</div></div></div>
+          </div>
+          <div class="conv-item" onclick="openChat('dna')">
+            <div class="conv-ava" style="background:rgba(220,38,38,0.1);color:rgba(255,80,80,0.7);font-size:18px">✕</div>
+            <div class="conv-info"><div class="conv-top"><div class="conv-name" style="color:rgba(255,80,80,0.8)">DO NOT ANSWER</div><div class="conv-time" style="color:rgba(255,80,80,0.3)">3d</div></div><div class="conv-preview-row"><div class="conv-preview" style="color:rgba(255,80,80,0.35)">3 missed calls · No messages</div></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CHAT -->
+      <div class="appscr" id="sChat">
+        <div class="msg-hdr">
+          <div class="msg-back" onclick="phShow('sMsgList')">‹</div>
+          <div class="msg-avatar" id="chatAva" style="background:linear-gradient(135deg,#5e5ce6,#bf5af2)">R</div>
+          <div><div class="msg-nm" id="chatNm">Riya</div><div class="msg-sb2" id="chatSb">CS Dept</div></div>
+        </div>
+        <div class="mbody" id="mbody"></div>
+        <div class="choices" id="choices"></div>
+      </div>
+
+      <!-- NOTES LIST -->
+      <div class="appscr" id="sNotes">
+        <div class="apphdr"><div class="apphdr-back" onclick="goHome()">‹ Home</div><div class="apphdr-title">Notes</div><div class="apphdr-r"></div></div>
+        <div class="app-body">
+          <div class="sec-h">Folders</div>
+          <div class="folder-row" onclick="openFolder()" style="cursor:pointer" id="folderRow">
+            <div style="font-size:20px">📁</div>
+            <div style="flex:1"><div class="ni-title">paper research</div><div class="ni-preview" id="folderPreview">6 notes · locked</div></div>
+            <div style="font-size:15px;opacity:.4" id="folderLockIco">🔒</div>
+          </div>
+          <div class="sec-h">All Notes</div>
+          <div class="note-item" onclick="openNote('grocery')"><div class="ni-title">grocery</div><div class="ni-preview">oat milk · bananas · pharmacy stuff</div><div class="ni-date">Oct 15</div></div>
+          <div class="note-item" onclick="openNote('feedback')"><div class="ni-title">feedback — batch 3</div><div class="ni-preview">Siddharth's analysis shows promise...</div><div class="ni-date">Oct 12</div></div>
+          <div class="note-item" onclick="openNote('accounts')"><div class="ni-title">accounts</div><div class="ni-preview">university login · passwords...</div><div class="ni-date">3 weeks ago</div></div>
+        </div>
+        <div class="ov-pin" id="folderPin">
+          <div style="font-size:28px">🔒</div>
+          <div class="ov-title">Locked Folder</div>
+          <div class="ov-sub">4-digit PIN required for "paper research"</div>
+          <input class="ov-inp" id="fpInp" type="tel" maxlength="4" placeholder="·  ·  ·  ·" oninput="checkFP(this.value)">
+          <div class="ov-err" id="fpErr"></div>
+          <div class="ov-hint">Look for a date that mattered to her. Deadlines. Threats.</div>
+          <div class="ov-cancel" onclick="document.getElementById('folderPin').classList.remove('on')">Cancel</div>
+        </div>
+      </div>
+
+      <!-- NOTE DETAIL -->
+      <div class="appscr" id="sNoteDetail">
+        <div class="apphdr"><div class="apphdr-back" onclick="phShow('sNotes')">‹ Notes</div><div class="apphdr-title" id="ndTitle"></div><div class="apphdr-r"></div></div>
+        <div class="app-body" id="ndBody"></div>
+      </div>
+
+      <!-- RESEARCH FOLDER -->
+      <div class="appscr" id="sResearch">
+        <div class="apphdr"><div class="apphdr-back" onclick="phShow('sNotes')">‹ Notes</div><div class="apphdr-title">paper research 🔓</div><div class="apphdr-r"></div></div>
+        <div class="app-body">
+          <div class="note-item" onclick="openRNote(0)"><div class="ni-title">URLs — eduflex</div><div class="ni-preview">dashboard.eduflex-analytics.net/export...</div><div class="ni-date">Oct 9</div></div>
+          <div class="note-item" onclick="openRNote(1)"><div class="ni-title" style="color:#ff3b30">CampusAssist — I didn't download this</div><div class="ni-preview">Camera always on. How?</div><div class="ni-date">Oct 12</div></div>
+          <div class="note-item" onclick="openRNote(2)"><div class="ni-title">check if front camera is covered</div><div class="ni-preview" style="color:rgba(255,255,255,0.2)">—</div><div class="ni-date">Oct 13</div></div>
+          <div class="note-item" onclick="openRNote(3)"><div class="ni-title">R was right</div><div class="ni-preview">Someone has been watching.</div><div class="ni-date">Oct 14</div></div>
+          <div class="note-item" onclick="openRNote(4)" style="border-left:2px solid rgba(255,59,48,0.4);padding-left:10px"><div class="ni-title" style="color:rgba(255,100,80,0.9)">⚠ fake portals — DO NOT OPEN</div><div class="ni-preview">links sent to students. one of them has the—</div><div class="ni-date">Oct 14</div></div>
+          <div class="note-item" onclick="openRNote(5)" style="border-left:2px solid rgba(255,159,10,0.35);padding-left:10px"><div class="ni-title" style="color:rgba(255,200,80,0.85)">affected students</div><div class="ni-preview">Kavya · Siddharth · Priya · Rahul</div><div class="ni-date">Oct 15</div></div>
+        </div>
+      </div>
+
+      <!-- MAIL LIST -->
+      <div class="appscr" id="sMail">
+        <div class="apphdr"><div class="apphdr-back" onclick="goHome()">‹ Home</div><div class="apphdr-title">Mail</div><div class="apphdr-r"></div></div>
+        <div class="app-body">
+          <div class="mail-item unread" onclick="openMail('phish')"><div class="mail-udot"></div><div class="mail-info"><div class="mail-from">IT Support Team</div><div class="mail-subj">Action Required: Account Verification Before Oct 14</div><div class="mail-prev">Your university account is scheduled for deactivation...</div></div><div class="mail-time">Oct 2</div></div>
+          <div class="mail-item" onclick="openMail('neil')"><div class="mail-udot r"></div><div class="mail-info"><div class="mail-from">Neil Sharma</div><div class="mail-subj">Platform Sync — Eduflex Q3 · Calendar invite</div><div class="mail-prev">Hi Arya, adding you to our Q3 sync...</div></div><div class="mail-time">Oct 1</div></div>
+          <div class="mail-item" onclick="openMail('kav')"><div class="mail-udot r"></div><div class="mail-info"><div class="mail-from">Prof. Kavitha Nair</div><div class="mail-subj">Re: Review request — IEEE submission</div><div class="mail-prev">Thanks for agreeing to review. Deadline Nov 10...</div></div><div class="mail-time">Oct 5</div></div>
+        </div>
+      </div>
+
+      <!-- EMAIL VIEW -->
+      <div class="appscr" id="sEmailView">
+        <div class="apphdr"><div class="apphdr-back" onclick="phShow('sMail')">‹ Inbox</div><div class="apphdr-r"></div></div>
+        <div class="app-body" id="emailBody"></div>
+      </div>
+
+      <!-- FILES -->
+      <div class="appscr" id="sFiles">
+        <div class="apphdr"><div class="apphdr-back" onclick="goHome()">‹ Home</div><div class="apphdr-title">Files</div><div class="apphdr-r"></div></div>
+        <div class="app-body">
+          <div class="sec-h">Recents</div>
+          <div class="file-row" onclick="openFile('pdf')"><div class="file-ico" style="background:rgba(255,59,48,.12)">📄</div><div><div class="file-nm">IT_ACCOUNT_VERIFICATION.pdf</div><div class="file-mt">Downloaded Oct 2 · 847 KB</div></div></div>
+          <div class="file-row" onclick="openFile('zip')"><div class="file-ico" style="background:rgba(255,214,10,.1)">🗜</div><div><div class="file-nm">export_eduflex_oct14.zip</div><div class="file-mt w">Oct 14 · 12.4 MB · Source unknown</div></div></div>
+          <div class="file-row" onclick="openFile('ipa')"><div class="file-ico" style="background:rgba(255,255,255,.05)">📦</div><div><div class="file-nm">CampusAssist.ipa</div><div class="file-mt w">Oct 8 · 34 MB · Sideloaded</div></div></div>
+        </div>
+      </div>
+
+      <!-- FILE DETAIL -->
+      <div class="appscr" id="sFileDetail">
+        <div class="apphdr"><div class="apphdr-back" onclick="phShow('sFiles')">‹ Files</div><div class="apphdr-title" id="fdTitle" style="font-size:11px"></div><div class="apphdr-r"></div></div>
+        <div class="app-body" id="fdBody"></div>
+      </div>
+
+      <!-- CALLS -->
+      <div class="appscr" id="sCalls">
+        <div class="apphdr"><div class="apphdr-back" onclick="goHome()">‹ Home</div><div class="apphdr-title">Recents</div><div class="apphdr-r"></div></div>
+        <div class="app-body">
+          <div class="sec-h">Missed</div>
+          <div class="call-row"><div class="call-ico" style="background:rgba(255,59,48,.12);color:#ff3b30;font-size:18px">✕</div><div style="flex:1"><div class="call-nm miss">DO NOT ANSWER</div><div class="call-det">Missed · 3 calls · Today</div></div></div>
+          <div class="call-row"><div class="call-ico" style="background:rgba(94,92,230,.18);color:#5e5ce6;font-size:13px;font-weight:600;font-family:'-apple-system',sans-serif">R</div><div style="flex:1"><div class="call-nm miss">Riya</div><div class="call-det">Missed · Today 10:38 AM</div></div></div>
+          <div class="sec-h">All</div>
+          <div class="call-row"><div class="call-ico" style="background:rgba(255,255,255,.07);color:rgba(255,255,255,.5);font-size:12px;font-family:'-apple-system',sans-serif">NS</div><div style="flex:1"><div class="call-nm">Neil S.</div><div class="call-det">Incoming · Oct 14 · 0:12</div></div></div>
+          <div style="margin:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);border-radius:8px;padding:11px;font-size:11px;color:rgba(255,255,255,.3);font-family:'-apple-system',sans-serif;line-height:1.75">Who is Neil S.?<br><span style="font-size:10px;color:rgba(255,255,255,.18)">He called once. 12 seconds. Three days before she disappeared.</span></div>
+        </div>
+      </div>
+
+      <!-- CAMERA -->
+      <div class="appscr" id="sCamera">
+        <div class="apphdr"><div class="apphdr-back" onclick="goHome()">‹ Home</div><div class="apphdr-title">Camera Roll</div><div class="apphdr-r"></div></div>
+        <div class="app-body">
+          <div class="sec-h">October 2024</div>
+          <div class="cam-grid">
+            <div class="cam-th" style="font-size:22px;opacity:.3" onclick="showCamPop('normal','🌿')">🌿<div class="cam-d">Oct 12</div></div>
+            <div class="cam-th" style="font-size:22px;opacity:.3" onclick="showCamPop('normal','☕')">☕<div class="cam-d">Oct 10</div></div>
+            <div class="cam-th" style="background:#111;border:1px solid rgba(255,59,48,.25)" onclick="showCamPop('corrupt','')">
+              <span style="font-size:14px;color:rgba(255,80,80,0.5)">🔒</span>
+              <div class="cam-d" style="color:rgba(255,80,80,.55)">Oct 14</div>
+            </div>
+            <div class="cam-th" style="font-size:22px;opacity:.3" onclick="showCamPop('normal','📚')">📚<div class="cam-d">Oct 8</div></div>
+            <div class="cam-th" style="font-size:22px;opacity:.3" onclick="showCamPop('normal','🪴')">🪴<div class="cam-d">Oct 5</div></div>
+            <div class="cam-th" style="font-size:22px;opacity:.3" onclick="showCamPop('normal','🌇')">🌇<div class="cam-d">Oct 3</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SETTINGS -->
+      <div class="appscr" id="sSettings">
+        <div class="apphdr"><div class="apphdr-back" onclick="goHome()">‹ Home</div><div class="apphdr-title">Settings</div><div class="apphdr-r"></div></div>
+        <div class="app-body" style="padding-top:12px">
+          <div class="set-sec">
+            <div class="set-row"><div class="set-ico" style="background:#636366">🔔</div><div class="set-lbl">Notifications</div><div class="set-chev">›</div></div>
+            <div class="set-row"><div class="set-ico" style="background:#0a84ff">🔒</div><div class="set-lbl">Privacy & Security</div><div class="set-chev">›</div></div>
+            <div class="set-row"><div class="set-ico" style="background:#30d158">📶</div><div class="set-lbl">Wi-Fi</div><div class="set-val">UniversitySecure</div><div class="set-chev">›</div></div>
+          </div>
+          <div class="set-sec">
+            <div class="set-row" onclick="showCampusPop()"><div class="set-ico" style="background:#2c2c2e;font-size:10px;font-weight:700;color:rgba(255,255,255,.4);font-family:'-apple-system',sans-serif">CA</div><div class="set-lbl">CampusAssist <span style="font-size:10px;color:rgba(255,59,48,.7)">⚠</span></div><div class="set-val" style="color:rgba(255,59,48,.6)">Sideloaded</div><div class="set-chev">›</div></div>
+          </div>
+          <div class="set-sec">
+            <div class="set-row"><div class="set-ico" style="background:#636366">ℹ️</div><div class="set-lbl">About</div><div class="set-val" style="font-size:11px">Arya Menon's Phone</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- INCOMING CALL -->
+      <div id="pCall">
+        <div class="pcall-bg"></div>
+        <div class="pcall-lbl">Incoming Call</div>
+        <div class="pcall-ring"><div class="pcall-inner">✕</div></div>
+        <div class="pcall-who">DO NOT ANSWER</div>
+        <div class="pcall-type">mobile · unknown number</div>
+        <div class="pcall-note">They called 3 times this morning.<br>This is the 4th.</div>
+        <div class="pcall-actions">
+          <div class="pcall-btn dec" onclick="declineCall()"><div class="pcall-btn-ico">✕</div><div class="pcall-btn-lbl">Decline</div></div>
+          <div class="pcall-btn acc" onclick="acceptCall()"><div class="pcall-btn-ico">✓</div><div class="pcall-btn-lbl">Accept</div></div>
+        </div>
+      </div>
+
+      <!-- VOICEMAIL -->
+      <div class="appscr" id="sVm">
+        <div class="apphdr"><div class="apphdr-back" onclick="goHome()">‹ Back</div><div class="apphdr-title">Voicemail</div><div class="apphdr-r"></div></div>
+        <div class="app-body" style="padding:16px">
+          <div style="font-size:16px;font-weight:700;color:#fff;font-family:'-apple-system',sans-serif;margin-bottom:3px">DO NOT ANSWER</div>
+          <div style="font-size:11px;color:rgba(255,255,255,.3);font-family:'-apple-system',sans-serif;margin-bottom:16px">Today · 10:43 AM · 0:08</div>
+          <div class="vm-wave" id="vmwave"></div>
+          <div style="font-size:11px;color:rgba(255,255,255,.3);font-family:'-apple-system',sans-serif;margin-bottom:8px;font-weight:500">Transcript:</div>
+          <div class="vm-tr">"Arya. I know you're not there. Someone else has it. This is a problem."</div>
+          <div class="vm-note">He knew someone else had the phone.<br>He called within minutes.<br><br><span style="color:rgba(255,100,80,.45)">How did he know?</span></div>
+        </div>
+      </div>
+
+    </div><!-- ph-body -->
+    <div class="and-nav" id="andNav" style="display:none">
+      <button class="nav-b" onclick="phRecents()"><div class="nav-rec-i"></div></button>
+      <button class="nav-b" onclick="goHome()"><div class="nav-home-i"></div></button>
+      <button class="nav-b" onclick="phBack()"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M10 13L5 8l5-5" stroke="rgba(255,255,255,0.7)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
+  </div><!-- .ph -->
+  </div><!-- #phoneCard -->
+</div><!-- #phonePanel -->
+
+<!-- DOOR OVERLAY -->
+<!-- FAKE PORTAL BROWSER -->
+<div id="portalPanel" style="position:fixed;inset:0;z-index:450;display:none;flex-direction:column;background:#f0eeea">
+  <div style="background:#2c2c2e;padding:6px 10px;display:flex;align-items:center;gap:8px;flex-shrink:0;border-bottom:1px solid #111">
+    <div onclick="closePortal()" style="cursor:pointer;color:rgba(255,255,255,0.5);font-size:22px;padding:0 4px;line-height:1;font-family:sans-serif">×</div>
+    <div style="flex:1;background:#1c1c1e;border-radius:14px;padding:4px 12px;display:flex;align-items:center;gap:6px;overflow:hidden">
+      <span id="portalLock" style="font-size:11px;flex-shrink:0">🔒</span>
+      <span id="portalUrl" style="font-size:10px;font-family:'DM Mono',monospace;color:rgba(255,255,255,0.5);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1"></span>
+    </div>
+    <div style="font-size:9px;color:rgba(255,255,255,0.25);white-space:nowrap;font-family:'DM Mono',monospace">in-game browser</div>
+  </div>
+  <div id="portalBody" style="flex:1;overflow-y:auto"></div>
+</div>
+
+<div id="doorOverlay">
+  <div class="dk-title" id="dkTitle">Electronic Lock</div>
+  <div class="dk-sub" id="dkSub">Enter the override code to unlock the emergency exit.</div>
+  <div class="dk-display" id="dkDisp">____</div>
+  <div class="dk-kpad">
+    <div class="dk-k" onclick="dkPress('1')">1</div>
+    <div class="dk-k" onclick="dkPress('2')">2</div>
+    <div class="dk-k" onclick="dkPress('3')">3</div>
+    <div class="dk-k" onclick="dkPress('4')">4</div>
+    <div class="dk-k" onclick="dkPress('5')">5</div>
+    <div class="dk-k" onclick="dkPress('6')">6</div>
+    <div class="dk-k" onclick="dkPress('7')">7</div>
+    <div class="dk-k" onclick="dkPress('8')">8</div>
+    <div class="dk-k" onclick="dkPress('9')">9</div>
+    <div class="dk-k ghost"></div>
+    <div class="dk-k" onclick="dkPress('0')">0</div>
+    <div class="dk-k" onclick="dkDel()">⌫</div>
+  </div>
+  <div class="dk-err" id="dkErr"></div>
+  <div class="dk-hint" id="dkHint">The code is somewhere on the professor's phone. Keep looking.</div>
+  <div class="dk-cancel" onclick="document.getElementById('doorOverlay').classList.remove('on')">Cancel</div>
+</div>
+
+<!-- ESCAPE CUTSCENE -->
+<div id="escapeCine">
+  <div class="ec-line" id="ec0">The keypad beeps. A pause.</div>
+  <div class="ec-line" id="ec1">Then — a click. The door swings open.</div>
+  <div class="ec-line acc" id="ec2">Cold air. The corridor. You're out.</div>
+  <div class="ec-line" id="ec3">But Prof. Arya Menon is still missing.</div>
+  <div class="ec-line" id="ec4">And someone knows you were in that library.</div>
+  <div class="ec-line red" id="ec5">Someone knows you have her phone.</div>
+  <button class="ec-next" id="ecNext" onclick="window.location.href='chapter2.html'">— Chapter 2 —</button>
+</div>
+
+<!-- NOTES BUTTON -->
+<button id="notesbtn" onclick="toggleNotes()">📝</button>
+<div id="notespanel">
+  <div class="np-handle"></div>
+  <div class="np-hdr"><div class="np-title">Investigation Notes</div><button class="np-close" onclick="toggleNotes()">×</button></div>
+  <div class="np-body">
+    <div class="np-stk" style="background:#fde68a"><div class="np-top"></div><div class="np-lbl">What I know</div><textarea class="np-ta" placeholder="Notes on the professor..."></textarea></div>
+    <div class="np-stk"><div class="np-top"></div><div class="np-lbl">Dates &amp; numbers</div><textarea class="np-ta" placeholder="Any dates or numbers..."></textarea></div>
+    <div class="np-stk" style="background:#fde68a"><div class="np-top"></div><div class="np-lbl">🔐 Possible PINs</div>
+      <ul class="plist" id="plist"><li><span>no attempts yet</span></li></ul>
+      <div class="ptrow"><input class="ptinp" id="ptinp" maxlength="4" placeholder="····" onkeydown="if(event.key==='Enter')tryPinFromNote()"><button class="ptbtn" onclick="tryPinFromNote()">Try →</button></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════
+// GAME STATE
+// ═══════════════════════════════════════
+const G={
+  phase:0, // 0=room 1=found phone 2=professor identified 3=phone unlocked 4=code found 5=escaped
+  phoneInspected:false,
+  ownerFound:false,
+  phoneUnlocked:false,
+  researchUnlocked:false,
+  urlsFound:false,
+  codeFound:false,
+  DOOR_CODE:'7743',
+  PHONE_PIN:'1209',
+  FOLDER_PIN:'1014',
+  appsOpened:new Set(),
+  callTriggered:false,
+  pinEntry:'',
+  pinAttempts:[],
+  chatHistory:[],
+  chatPhase:0,
+  navHistory:[],
+  searchResults:[],
+  dkEntry:'',
+  notesOpen:false,
+};
+
+// ═══════════════════════════════════════
+// CLOCK
+// ═══════════════════════════════════════
+(function tick(){
+  const n=new Date(),h=String(n.getHours()).padStart(2,'0'),m=String(n.getMinutes()).padStart(2,'0'),s=h+':'+m;
+  ['pht','lkt'].forEach(id=>{const e=document.getElementById(id);if(e)e.textContent=s});
+  setTimeout(tick,15000);
+})();
+
+// ═══════════════════════════════════════
+// TITLE → GAME
+// ═══════════════════════════════════════
+setTimeout(()=>{
+  document.getElementById('titlecard').classList.add('out');
+  setTimeout(()=>{
+    document.getElementById('titlecard').style.display='none';
+    document.getElementById('game').classList.add('on');
+  },800);
+},3200);
+
+// ═══════════════════════════════════════
+// NARRATIVE SYSTEM
+// ═══════════════════════════════════════
+let narQ=[],narRunning=false;
+function nar(txt,hint=''){
+  narQ.push({txt,hint});
+  if(!narRunning)runNar();
+}
+function runNar(){
+  if(!narQ.length){narRunning=false;return;}
+  narRunning=true;
+  const {txt,hint}=narQ.shift();
+  const el=document.getElementById('nartext');
+  const hl=document.getElementById('narhint');
+  el.style.opacity='0';
+  setTimeout(()=>{el.innerHTML=txt;el.style.opacity='1';if(hl)hl.textContent=hint||'';},250);
+  el.style.transition='opacity .3s';
+  setTimeout(()=>runNar(),3500);
+}
+
+// ═══════════════════════════════════════
+// PHASE TRACKER
+// ═══════════════════════════════════════
+function setPhase(p){
+  G.phase=p;
+  document.querySelectorAll('.phase-dot').forEach((d,i)=>{
+    d.className='phase-dot'+(i<p?' done':i===p?' active':'');
+  });
+  const tips=['Look around','Identify the symbol','Unlock the phone','Search the research notes','Open the door'];
+  const htip=document.getElementById('hudtip');
+  if(htip)htip.textContent=tips[Math.min(p,tips.length-1)]||'';
+}
+
+// ═══════════════════════════════════════
+// ROOM INTERACTIONS
+// ═══════════════════════════════════════
+function clickShelf(){
+  nar('Rows of academic journals — CS ethics, data privacy, algorithmic accountability. One sticks out: <em>"Who Owns Your Data?"</em> — the author\'s name is on the spine. <em>Arya Menon.</em>','keep looking');
+}
+
+function clickPhone(){
+  if(!G.phoneInspected){
+    G.phoneInspected=true;
+    setPhase(1);
+    document.getElementById('caseOverlay').classList.add('on');
+    nar('You flip it over. <em>12% battery.</em> The screen is dark. But on the case — a symbol. An omega. Two initials. You\'ve seen academic crests like this before.','search for the symbol');
+  } else {
+    // Already inspected — open phone directly
+    openPhone();
+  }
+}
+
+function afterCaseInspect(){
+  document.getElementById('caseOverlay').classList.remove('on');
+  openLaptop();
+  setTimeout(()=>{
+    document.getElementById('seInp').value='omega symbol AM university professor';
+    document.getElementById('seHint').textContent='🔍 Search for the symbol you found on the phone case';
+  },400);
+}
+
+function openLaptop(){
+  document.getElementById('laptopPanel').classList.add('on');
+  if(G.phase<1)nar('The library terminal is still logged in. You can search from here.','type to search');
+}
+function closeLaptop(){
+  document.getElementById('laptopPanel').classList.remove('on');
+}
+
+function clickDoor(){
+  if(G.phase<4){
+    nar('The keypad is <em>locked</em>. It needs an override code. The code must be somewhere.','investigate more');
+    return;
+  }
+  document.getElementById('doorOverlay').classList.add('on');
+  if(G.codeFound){
+    document.getElementById('dkHint').textContent='You found the code in the Eduflex data export. Enter it now.';
+  }
+}
+
+function openPhone(){
+  document.getElementById('phonePanel').classList.add('on');
+}
+function closePhone(){
+  document.getElementById('phonePanel').classList.remove('on');
+}
+
+// ═══════════════════════════════════════
+// HOVER LABELS
+// ═══════════════════════════════════════
+[['phoneHot','lbl-phone'],['laptopHot','lbl-laptop'],['r-door','lbl-door']].forEach(([src,lbl])=>{
+  const s=document.getElementById(src)||document.querySelector('.'+src);
+  const l=document.getElementById(lbl);
+  if(s&&l){
+    s.addEventListener('mouseenter',()=>l.style.opacity='1');
+    s.addEventListener('mouseleave',()=>l.style.opacity='0');
+  }
+});
+document.querySelector('.r-shelf').addEventListener('mouseenter',()=>document.getElementById('lbl-shelf').style.opacity='1');
+document.querySelector('.r-shelf').addEventListener('mouseleave',()=>document.getElementById('lbl-shelf').style.opacity='0');
+
+// ═══════════════════════════════════════
+// SCHOLAR SEARCH (Laptop + AI)
+// ═══════════════════════════════════════
+// ═══════════════════════════════════════
+// SCHOLAR SEARCH — deterministic keyword engine
+// ═══════════════════════════════════════
+const RESULT_BANK={
+  symbol:[
+    {url:'cs.university.edu/faculty/amenon',title:'Prof. Arya Menon — CS Faculty Profile',
+     snippet:'Associate Professor, Dept. of Computer Science. Research: data ethics, surveillance systems, algorithmic accountability. Office: CS-312. Contact: arya.menon@university.edu',
+     full:'Associate Professor Arya Menon joined the CS department six years ago after completing her postdoc at IIT Madras. Her research group, Algorithmic Morality, uses the omega symbol (Ω) as its crest — a reference to "the last line of defense." Initials A·M appear on all group materials. She is known for her work on student data privacy and her IEEE paper "Who Owns Student Data?" (2021). Her office hours are every Wednesday. A student noted on RateMyProfessor: "She jokes that Dec 9th is her lucky number — her birthday — and that she\'d never use it as a password. Spoiler: everyone does."'},
+    {url:'university.edu/research/algorithmic-morality',title:'Algorithmic Morality Research Group — University',
+     snippet:'Research group focused on the ethics of algorithmic systems in educational institutions. Led by Prof. A. Menon. Symbol: Ω (omega) with founder initials.',
+     full:'The Algorithmic Morality group was founded in 2019 by Prof. Arya Menon (A·M). The omega crest represents "the end point of accountability." The group has published extensively on EdTech surveillance, consent frameworks in educational data collection, and the legal grey areas of student analytics contracts. Their most cited work challenges the definition of "anonymised" data in institutional settings. Members often use the Ω·AM symbol on personal devices and notebooks as a mark of affiliation.'},
+    {url:'university.edu/cs/directory',title:'CS Department Faculty Directory',
+     snippet:'Full listing of Computer Science faculty. Arya Menon listed under Data Ethics & Systems. Status: On leave (updated Oct 17).',
+     full:'Prof. Arya Menon · Associate Professor · Data Ethics & Systems · CS-312 · arya.menon@university.edu · Status: On leave (updated October 17). She joined the department in 2018. Research interests: student data privacy, algorithmic bias, surveillance capitalism in education. She is the faculty advisor for the student group Digital Rights Watch. Her birthday office hours tradition (December 9 — hot chocolate for everyone) is well-documented in the department newsletter.'},
+  ],
+  arya:[
+    {url:'cs.university.edu/faculty/amenon',title:'Prof. Arya Menon — Faculty Profile',
+     snippet:'Associate Professor, CS Dept. Research group: Algorithmic Morality (Ω). Office: CS-312. IEEE publication "Who Owns Student Data?" 2021. Birthday: December 9.',
+     full:'Arya Menon (A·M) is an Associate Professor in the Computer Science department, where she has worked for six years. She is the founder of the Algorithmic Morality research group, identified by the omega (Ω) symbol and her initials A·M. Her research focuses on the ethics of student data collection. A department newsletter from 2022 mentions: "Prof. Menon celebrates her December 9th birthday every year with office-hour hot chocolate — she says it\'s the one day she doesn\'t answer emails." A student review on RateMyProfessor reads: "She literally told us her PIN was 1209 as a joke about how she can never remember passwords. We told her to change it."'},
+    {url:'university.edu/news/faculty-spotlight-menon',title:'Faculty Spotlight: Arya Menon on Student Data Rights',
+     snippet:'Interview with Prof. Menon on her research into EdTech surveillance. "Students don\'t realise how much data universities collect on their behalf — or sell."',
+     full:'"Students consent to things they\'ve never read," Prof. Menon told us in October last year. "A university analytics contract is not a learning tool. It\'s a data harvesting agreement dressed up in pedagogical language." She has been a vocal critic of platforms like Eduflex Analytics, which she calls "surveillance capitalism wearing a gradebook." Her research group documents these contracts and their real terms. She was born December 9th, a date she calls "my only password-safe fact" — though colleagues say she\'s kidding. Mostly.'},
+    {url:'ratemyprofessor.com/university/amenon',title:'Rate My Professor — Arya Menon',
+     snippet:'⭐⭐⭐⭐⭐ "Best prof in CS. She brought hot chocolate on Dec 9 — her birthday — and told us never to use birthdates as PINs. Then admitted she does exactly that."',
+     full:'★★★★★ "Genuinely cares about her students. Smart, funny, a little paranoid about data — in a good way. Showed us a live demo of how apps fingerprint your device. Brought hot chocolate on December 9th (her birthday!) and said her one weakness is using 1209 as a PIN because she always forgets complex ones. Brilliant woman. Hope she comes back from leave soon."\n\n★★★★☆ "Hard marker but worth it. The lecture on surveillance capitalism changed how I use my phone."'},
+    {url:'university.edu/cs/events/2023',title:'CS Dept — Events Archive 2023',
+     snippet:'Annual birthday office hours, Dec 9 — Prof. Menon\'s tradition. "Come with questions. I\'ll bring the hot chocolate."',
+     full:'December 9, 2023 — Prof. Menon\'s annual birthday open office hours. Students and colleagues are welcome from 10am–2pm in CS-312. Hot chocolate provided. "It\'s the one day a year I promise to answer every question without checking my email," she wrote in the invite. The event has run every year since 2019. This year\'s session included a Q&A on her ongoing research into the Eduflex Analytics contract signed by the university.'},
+  ],
+  missing:[
+    {url:'university.edu/news/oct17',title:'CS Faculty Member Reported Missing — University Statement',
+     snippet:'University confirms Prof. Arya Menon has not been seen since Wednesday evening. Campus security and local police notified. Students encouraged to contact the department.',
+     full:'The university has confirmed that Associate Professor Arya Menon of the Computer Science department has not been seen since the evening of October 16th. Her last confirmed campus sighting was at approximately 6:20 PM near the library. Her office shows no signs of disturbance. The university has notified campus security and is cooperating with local police. Students with information are asked to contact the CS department office or campus security directly. A department spokesperson said: "We are taking this very seriously and are cooperating fully."'},
+    {url:'cs.university.edu/notice/oct17',title:'Notice: Prof. Menon\'s Classes — CS Dept',
+     snippet:'Prof. Menon\'s lectures for October 17–18 will be covered by PhD student Riya S. Students with urgent matters should contact the department office.',
+     full:'Due to unforeseen circumstances, Prof. Arya Menon\'s scheduled lectures for October 17 and 18 will be covered by PhD research scholar Riya S. (CS Dept, Year 3). The department office has been unable to reach Prof. Menon since Wednesday evening. Any students with urgent academic matters should contact the main office. Her research group activities are suspended until further notice. The Algorithmic Morality group\'s scheduled presentation on October 20 has been postponed.'},
+  ],
+  eduflex:[
+    {url:'dashboard.eduflex-analytics.net/export/students?inst=univ_che_04',title:'Eduflex Analytics — Student Data Export [INSTITUTIONAL ACCESS]',
+     snippet:'Export initiated: Oct 14, 2024. Institution: univ_che_04. Records: 4,847 students. Data fields: location_log, device_fingerprint, browsing_summary, app_usage, behavioral_flags.',
+     full:'EDUFLEX ANALYTICS — DATA EXPORT REPORT\nInstitution ID: univ_che_04\nExport date: October 14, 2024\nTotal records: 4,847\n\nFields included:\n— location_log (GPS, 15-min intervals)\n— device_fingerprint (OS, apps, hardware)\n— browsing_summary (domains visited via campus WiFi)\n— app_usage (foreground + background)\n— behavioral_flags (anomaly detection)\n— facility_sync_data (building access, lab entry logs)\n\nFACILITY SYNC ADDENDUM:\nAs part of the Q3 infrastructure sync, facility override codes were included in the dataset for cross-referencing with access logs.\n\nlibrary_section_a_code: 3391\nlibrary_section_b_code: 7743\nlibrary_section_c_code: 5518\nlab_block_east_code: 2204\n\nNote: Facility data was included in error and should not have been exported. This field will be removed in the next sync.'},
+    {url:'eduflex-analytics.net/about',title:'Eduflex Analytics — About Our Platform',
+     snippet:'"Learning optimisation for modern institutions." Eduflex provides behavioural analytics, attendance tracking, and engagement monitoring for 200+ partner universities.',
+     full:'"We help universities understand how their students learn." Eduflex Analytics offers "Student Success Dashboards" used by over 200 institutions. Their platform integrates with university WiFi, library systems, campus apps, and student devices. The CampusAssist app is their primary data collection tool, installed on student and faculty devices through institutional agreements. A 2023 investigation by a student journalism collective found that Eduflex\'s contracts grant them rights to "aggregate and anonymise" data for sale to third parties. The company disputes this characterisation. Head of Compliance: Neil Sharma.'},
+  ],
+  generic:[
+    {url:'scholar.edu/results',title:'No highly relevant results found',
+     snippet:'Your search did not match any specific university records. Try searching for a faculty name, department, or research group.',full:''},
+    {url:'library.university.edu/catalogue',title:'University Library Catalogue',
+     snippet:'Search the library catalogue for books, journals, and digital resources. Over 2 million items available.',full:''},
+  ],
+};
+
+function matchQuery(q){
+  const ql=q.toLowerCase();
+  const isEduflex=ql.includes('eduflex')||ql.includes('dashboard.eduflex')||ql.includes('facility');
+  const isSymbol=(ql.includes('omega')||ql.includes('symbol')||ql.includes(' am ')||ql.includes('crest')||ql.includes('algorithmic morality'))&&!ql.includes('arya')&&!ql.includes('menon');
+  const isArya=ql.includes('arya')||ql.includes('menon');
+  const isMissing=ql.includes('missing')||ql.includes('disappeared')||ql.includes('gone');
+  if(isEduflex)return{results:RESULT_BANK.eduflex,trigger:'eduflex'};
+  if(isMissing)return{results:[...RESULT_BANK.missing,...RESULT_BANK.arya.slice(0,1)],trigger:'arya'};
+  if(isArya)return{results:RESULT_BANK.arya,trigger:'arya'};
+  if(isSymbol)return{results:RESULT_BANK.symbol,trigger:'symbol'};
+  return{results:RESULT_BANK.generic,trigger:null};
+}
+
+function doSearch(){
+  const q=document.getElementById('seInp').value.trim();if(!q)return;
+  const btn=document.getElementById('seBtn');btn.disabled=true;btn.textContent='Searching…';
+  document.getElementById('seResults').innerHTML=`<div class="se-loading">Searching for "<em>${esc(q)}</em>"…</div>`;
+  // Simulate network delay for realism
+  const delay=900+Math.random()*600;
+  setTimeout(()=>{
+    const {results,trigger}=matchQuery(q);
+    G.searchResults=results;
+    renderResults(q);
+    checkSearchProgress(trigger,q);
+    btn.disabled=false;btn.textContent='Search';
+  },delay);
+}
+
+function checkSearchProgress(trigger,q=''){
+  if((trigger==='arya'||trigger==='symbol')&&!G.ownerFound){
+    G.ownerFound=true;setPhase(2);
+    setTimeout(()=>nar('You found her. <em>Prof. Arya Menon.</em> CS faculty, missing since this morning. The omega symbol is her research group crest. Now find her PIN — her birthday is a clue.','search for her birthday or personal details'),500);
+    document.getElementById('seHint').textContent='Owner identified. Now find her PIN — check the results carefully for personal details.';
+  }
+  if(trigger==='eduflex'&&!G.codeFound){
+    G.codeFound=true;setPhase(4);
+    setTimeout(()=>{
+      nar('<em>There it is.</em> Buried in the Eduflex data export — facility override codes. They collected everything. Including the library door codes. <em>Section B: 7743.</em>','go to the door and enter the code');
+      document.getElementById('dkHint').textContent='You found it — Section B override code: 7743. Enter it at the door.';
+      document.getElementById('keypadLight').style.background='#30d158';
+      document.getElementById('keypadLight').style.boxShadow='0 0 4px rgba(48,209,88,0.6)';
+    },800);
+  }
+}
+
+function renderResults(q){
+  if(!G.searchResults.length){document.getElementById('seResults').innerHTML='<div class="se-empty">No results found.</div>';return}
+  document.getElementById('seResults').innerHTML=G.searchResults.map((r,i)=>`
+    <div class="sr-item" id="sr${i}" onclick="expandResult(${i},this)">
+      <div class="sr-url">${esc(r.url)}</div>
+      <div class="sr-title">${esc(r.title)}</div>
+      <div class="sr-snip" id="ss${i}">${hlq(esc(r.snippet),q)}</div>
+      ${r.full?`<div style="font-size:9px;color:#999;font-family:'DM Mono',monospace;margin-top:3px">▸ click to expand</div>`:''}
+    </div>`).join('');
+}
+function expandResult(i,el){
+  const r=G.searchResults[i];if(!r.full)return;
+  const sn=document.getElementById('ss'+i);
+  const q=document.getElementById('seInp').value;
+  el.dataset.o=el.dataset.o==='1'?'0':'1';
+  const txt=el.dataset.o==='1'?r.full:r.snippet;
+  sn.innerHTML=hlq(esc(txt).replace(/\n/g,'<br>'),q);
+  el.querySelector('div:last-child').textContent=el.dataset.o==='1'?'▴ collapse':'▸ click to expand';
+  if(el.dataset.o==='1'&&r.full.includes('7743')&&!G.codeFound){
+    checkSearchProgress('eduflex','eduflex facility');
+  }
+}
+function hlq(t,q){if(!q)return t;q.split(/\s+/).filter(w=>w.length>3).forEach(w=>{t=t.replace(new RegExp(`(${w})`,'gi'),'<span class="hl">$1</span>')});return t}
+function esc(t=''){return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+
+
+// ═══════════════════════════════════════
+// PHONE UI
+// ═══════════════════════════════════════
+const IC={
+  messages:()=>'<svg viewBox="0 0 44 44"><defs><linearGradient id="mg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#34d058"/><stop offset="100%" stop-color="#1a8c3a"/></linearGradient></defs><rect width="44" height="44" rx="12" fill="url(#mg)"/><path d="M8 14c0-2.2 1.8-4 4-4h20c2.2 0 4 1.8 4 4v12c0 2.2-1.8 4-4 4H18l-6 5v-5h-4V14z" fill="white" opacity=".95"/></svg>',
+  phone:()=>'<svg viewBox="0 0 44 44"><defs><linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#34d058"/><stop offset="100%" stop-color="#1a8c3a"/></linearGradient></defs><rect width="44" height="44" rx="12" fill="url(#pg)"/><path d="M16 10h-3a2 2 0 00-2 2c0 13.3 10.7 24 24 24a2 2 0 002-2v-3a2 2 0 00-2-2c-1.7 0-3.4-.3-5-.8a2 2 0 00-2 .5l-3.1 3.1a18.6 18.6 0 01-8.1-8.1L19.8 21a2 2 0 00.5-2A17 17 0 0118 12a2 2 0 00-2-2z" fill="white"/></svg>',
+  notes:()=>'<svg viewBox="0 0 44 44"><defs><linearGradient id="nlg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffd60a"/><stop offset="100%" stop-color="#f5a623"/></linearGradient></defs><rect width="44" height="44" rx="12" fill="url(#nlg)"/><rect x="10" y="12" width="24" height="3" rx="1.5" fill="#1c1c1e" opacity=".85"/><rect x="10" y="19" width="18" height="3" rx="1.5" fill="#1c1c1e" opacity=".6"/><rect x="10" y="26" width="21" height="3" rx="1.5" fill="#1c1c1e" opacity=".5"/><rect x="10" y="33" width="14" height="3" rx="1.5" fill="#1c1c1e" opacity=".4"/></svg>',
+  files:()=>'<svg viewBox="0 0 44 44"><defs><linearGradient id="flg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#64b5f6"/><stop offset="100%" stop-color="#1565c0"/></linearGradient></defs><rect width="44" height="44" rx="12" fill="url(#flg)"/><path d="M10 20c0-2.2 1.8-4 4-4h4l3-3h9a4 4 0 014 4v12a4 4 0 01-4 4H14a4 4 0 01-4-4V20z" fill="white" opacity=".92"/></svg>',
+  mail:()=>'<svg viewBox="0 0 44 44"><defs><linearGradient id="mlg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#4fc3f7"/><stop offset="100%" stop-color="#0277bd"/></linearGradient></defs><rect width="44" height="44" rx="12" fill="url(#mlg)"/><rect x="8" y="14" width="28" height="18" rx="3" fill="white" opacity=".93"/><path d="M8 17l14 9 14-9" stroke="#0277bd" stroke-width="2" fill="none"/></svg>',
+  camera:()=>'<svg viewBox="0 0 44 44"><rect width="44" height="44" rx="12" fill="#1c1c1e"/><rect x="7" y="14" width="30" height="20" rx="4" fill="#3a3a3c"/><circle cx="22" cy="24" r="7" fill="#2c2c2e" stroke="#555" stroke-width="1.5"/><circle cx="22" cy="24" r="4.5" fill="#1a1a1a"/><circle cx="22" cy="24" r="2.5" fill="#555"/><circle cx="30" cy="17" r="2" fill="#555"/></svg>',
+  calls:()=>'<svg viewBox="0 0 44 44"><defs><linearGradient id="clg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#34d058"/><stop offset="100%" stop-color="#1a8c3a"/></linearGradient></defs><rect width="44" height="44" rx="12" fill="url(#clg)"/><path d="M16 10h-3a2 2 0 00-2 2c0 13.3 10.7 24 24 24a2 2 0 002-2v-3a2 2 0 00-2-2c-1.7 0-3.4-.3-5-.8a2 2 0 00-2 .5l-3.1 3.1a18.6 18.6 0 01-8.1-8.1L19.8 21a2 2 0 00.5-2A17 17 0 0118 12a2 2 0 00-2-2z" fill="white"/></svg>',
+  settings:()=>'<svg viewBox="0 0 44 44"><rect width="44" height="44" rx="12" fill="#636366"/><path d="M22 28a6 6 0 100-12 6 6 0 000 12z" fill="none" stroke="white" stroke-width="2"/><circle cx="22" cy="22" r="2.5" fill="white"/><path d="M22 10v3M22 31v3M10 22h3M31 22h3" stroke="white" stroke-width="2" stroke-linecap="round"/></svg>',
+};
+const APPS=[
+  {id:'messages',ic:'messages',lbl:'Messages',bdg:'4'},
+  {id:'phone',ic:'phone',lbl:'Phone',bdg:'3'},
+  {id:'camera',ic:'camera',lbl:'Camera'},
+  {id:'notes',ic:'notes',lbl:'Notes'},
+  {id:'mail',ic:'mail',lbl:'Mail',bdg:'1'},
+  {id:'files',ic:'files',lbl:'Files'},
+  {id:'calls',ic:'calls',lbl:'Recents'},
+  {id:'settings',ic:'settings',lbl:'Settings'},
+];
+const DOCK_APPS=['messages','phone','mail','notes'];
+
+function buildHome(){
+  document.getElementById('hgrid').innerHTML=APPS.map((a,i)=>`
+    <div class="happ" style="animation-delay:${i*38}ms" onclick="appTap('${a.id}')">
+      <div class="hic">${IC[a.ic]()}${a.bdg?`<div class="bdg">${a.bdg}</div>`:''}</div>
+      <div class="hlb">${a.lbl}</div>
+    </div>`).join('');
+  document.getElementById('hdock').innerHTML=DOCK_APPS.map(id=>`
+    <div class="happ" onclick="appTap('${id}')"><div class="hic">${IC[id]?IC[id]():''}</div></div>`).join('');
+}
+
+function showPinScr(){
+  phShow('pPin');
+}
+
+let navHist=[];
+function phShow(id){
+  document.querySelectorAll('.pscr,.appscr').forEach(s=>s.classList.remove('on'));
+  document.getElementById('pCall').classList.remove('on');
+  const el=document.getElementById(id);if(el)el.classList.add('on');
+  if(id&&id!=='pLock'&&id!=='pPin'){navHist.push(id);}
+}
+function goHome(){phShow('pHome')}
+function phBack(){
+  navHist.pop();
+  const prev=navHist[navHist.length-1]||'pHome';
+  phShow(prev);
+}
+function phRecents(){
+  // Simple: just go home
+  goHome();
+}
+
+// PIN Entry
+function updateDots(err=false){
+  for(let i=0;i<4;i++){const d=document.getElementById('d'+i);d.className='pd'+(i<G.pinEntry.length?(err?' er':' on'):'');}
+}
+function pk(n){
+  if(G.pinEntry.length>=4)return;
+  G.pinEntry+=n;updateDots();
+  if(G.pinEntry.length===4)setTimeout(checkPin,80);
+}
+function pkdel(){if(G.pinEntry.length)G.pinEntry=G.pinEntry.slice(0,-1);updateDots();document.getElementById('perr').textContent=''}
+function checkPin(fromNote=false){
+  if(G.pinEntry===G.PHONE_PIN){
+    G.phoneUnlocked=true;setPhase(3);
+    logAttempt(G.PHONE_PIN,true);
+    buildHome();
+    document.getElementById('andNav').style.display='flex';
+    phShow('pHome');
+    nar(`<em>Unlocked.</em> Prof. Arya Menon's phone. Everything she found is in here. Look through the apps — especially <em>Notes.</em>`,'explore the phone');
+    closePhone();
+    setTimeout(openPhone,400);
+  } else {
+    updateDots(true);
+    document.getElementById('perr').textContent='Incorrect passcode';
+    if(fromNote)logAttempt(G.pinEntry,false);
+    setTimeout(()=>{G.pinEntry='';updateDots();document.getElementById('perr').textContent=''},700);
+  }
+}
+function tryPinFromNote(){
+  const v=document.getElementById('ptinp').value.replace(/\D/g,'').slice(0,4);
+  if(v.length<4){document.getElementById('ptinp').style.borderBottomColor='#ff3b30';setTimeout(()=>document.getElementById('ptinp').style.borderBottomColor='',700);return}
+  G.pinEntry=v;showPinScr();setTimeout(()=>checkPin(true),250);document.getElementById('ptinp').value='';
+}
+function logAttempt(pin,ok){
+  if(!G.pinAttempts.find(a=>a.pin===pin))G.pinAttempts.push({pin,ok});
+  const ul=document.getElementById('plist');
+  ul.innerHTML=G.pinAttempts.map(a=>`<li class="${a.ok?'ok':'no'}"><span style="letter-spacing:2px">${a.pin}</span><span>${a.ok?'✓':'✗'}</span></li>`).join('');
+}
+
+// App counter + call trigger
+function appTap(id){
+  G.appsOpened.add(id);
+  if(G.appsOpened.size>=4&&!G.callTriggered){
+    G.callTriggered=true;
+    setTimeout(triggerCall,2500);
+  }
+  if(id==='messages'){phShow('sMsgList')}
+  else if(id==='notes'){phShow('sNotes')}
+  else if(id==='mail'){phShow('sMail')}
+  else if(id==='files'){phShow('sFiles')}
+  else if(id==='calls'){phShow('sCalls')}
+  else if(id==='camera'){phShow('sCamera')}
+  else if(id==='settings'){phShow('sSettings')}
+  else if(id==='phone'){phShow('sCalls')}
+}
+
+// ── MESSAGES ──────────────────────────
+// Pre-written Riya responses — fully offline, no API needed
+// Format: tag → array of message bubbles (shown one by one with delay)
+const RIYA_RESPONSES={
+  // Round 0 — first response
+  calm:[
+    "okay but why aren't you picking up",
+    "everyone's asking where you are. i don't know what to tell them",
+    "please just say you're okay"
+  ],
+  vague:[
+    "what does that mean",
+    "arya.",
+    "i'm covering your 10am. i need to know you're safe"
+  ],
+  urgent:[
+    "WHAT happened",
+    "where are you right now",
+    "do i need to call someone??"
+  ],
+  // Round 1 — second response
+  secret:[
+    "okay. okay i won't say anything",
+    "but the dept is going to file a missing persons if you don't show up by noon",
+    "why?? what is going on"
+  ],
+  paranoid:[
+    "asking about you??",
+    "neil sharma came by your office this morning. i thought it was weird",
+    "he said something about a platform sync. left when i said i hadn't seen you"
+  ],
+  deflect:[
+    "it's honestly a mess",
+    "everyone's panicking. i'm covering three things at once",
+    "wait — why are you asking about the dept. where are you"
+  ],
+  // Round 2 — final response
+  safe:[
+    "okay. i believe you.",
+    "please check in when you can",
+    "i'll cover everything here. just come back"
+  ],
+  escalate:[
+    "24h??",
+    "okay. i'll do it. i promise.",
+    "arya please be careful"
+  ],
+  delete:[
+    "deleted",
+    "i don't know what's happening but i trust you",
+    "be safe. please."
+  ],
+};
+
+const CHAT_CONTACTS={
+  riya:{nm:'Riya',sb:'CS Dept · PhD student',ava:'R',astyle:'background:linear-gradient(135deg,#5e5ce6,#bf5af2)',ai:true,
+    initial:[
+      {t:'divdr',v:'Tuesday, Oct 15'},{t:'rcv',v:'hey are you coming to the dept meeting tomorrow'},
+      {t:'snt',v:"can't make it, covering for me?"},{t:'rcv',v:'yeah of course. everything okay?'},
+      {t:'snt',v:'yeah fine. thanks'},{t:'divdr',v:'Thursday, Oct 17 · Today'},
+      {t:'rcv',v:'prof? lecture starts in 5'},{t:'rcv',v:'where are you?? lecture started 20 mins ago'},
+      {t:'rcv',v:'where is she. please. someone tell me where she is'},
+    ],
+    choices:[
+      [{text:"I'm okay. Don't worry.",tag:'calm'},{text:"I can't explain right now.",tag:'vague'},{text:"Something happened.",tag:'urgent'}],
+      [{text:"Don't tell anyone you heard from me.",tag:'secret'},{text:"Have you seen anyone asking about me?",tag:'paranoid'},{text:"How's everything at the dept?",tag:'deflect'}],
+      [{text:"I'm safe. That's all I can say.",tag:'safe'},{text:"If I don't contact you in 24h, go to the department head.",tag:'escalate'},{text:"Delete these messages after reading.",tag:'delete'}],
+    ],
+  },
+  r:{nm:'R',sb:'unknown contact',ava:'R',astyle:'background:#2c2c2e;color:rgba(255,255,255,0.3)',ai:false,
+    initial:[
+      {t:'divdr',v:'October 4'},{t:'rcv',v:'you need to be more careful'},{t:'snt',v:'i know. but someone has to.'},
+      {t:'rcv',v:'not over text. nothing digital.'},{t:'snt',v:"that's not realistic for me"},{t:'rcv',v:'make it realistic.'},
+      {t:'divdr',v:'October 6'},{t:'snt',v:'did you look at what i sent'},
+      {t:'rcv',v:"yes. don't send things like that over this number"},{t:'snt',v:"then how am i supposed to—"},
+      {t:'read',v:'Read 11:43 PM'},{t:'draft',v:"[Draft — never sent]\nhow am i supposed to tell anyone if you won't even—"},
+    ]},
+  dna:{nm:'DO NOT ANSWER',sb:'unknown number',ava:'✕',astyle:'background:rgba(220,38,38,0.1);color:rgba(255,80,80,0.7)',ai:false,
+    initial:[
+      {t:'divdr',v:'October 14'},{t:'info',v:'Missed call · 3:42 PM · 0:12'},
+      {t:'divdr',v:'October 17 · Today'},{t:'info',v:'Missed call · 10:01 AM'},
+      {t:'info',v:'Missed call · 10:08 AM'},{t:'info',v:'Missed call · 10:43 AM'},
+      {t:'note',v:'No messages. Only calls.\n\nHe called once on October 14 — 12 seconds.\nThen three times this morning.'},
+    ]},
+};
+
+function openChat(id){
+  const c=CHAT_CONTACTS[id];
+  const ava=document.getElementById('chatAva');
+  ava.textContent=c.ava;ava.style.cssText=`width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:${id==='dna'?'16':'13'}px;font-weight:600;color:#fff;flex-shrink:0;${c.astyle}`;
+  document.getElementById('chatNm').textContent=c.nm;
+  document.getElementById('chatNm').style.color=id==='dna'?'rgba(255,80,80,0.85)':'#fff';
+  document.getElementById('chatSb').textContent=c.sb;
+  const body=document.getElementById('mbody');body.innerHTML='';
+  document.getElementById('choices').innerHTML='';
+  phShow('sChat');
+  c.initial.forEach((m,i)=>setTimeout(()=>{addBub(m.t,m.v);body.scrollTop=body.scrollHeight},i*100));
+  if(c.ai){setTimeout(()=>showChoices(id,0),c.initial.length*100+400)}
+}
+function addBub(t,v){
+  const body=document.getElementById('mbody');
+  let el;
+  if(t==='divdr'){el=document.createElement('div');el.className='divdr';el.textContent=v}
+  else if(t==='read'){el=document.createElement('div');el.className='receipt';el.textContent=v}
+  else if(t==='info'){el=document.createElement('div');el.style.cssText='text-align:center;font-size:9px;color:rgba(255,80,80,.4);font-family:-apple-system,sans-serif;padding:3px 0';el.textContent=v}
+  else if(t==='note'){el=document.createElement('div');el.style.cssText='margin:12px 8px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);border-radius:8px;padding:10px;font-size:10px;color:rgba(255,255,255,.32);font-family:-apple-system,sans-serif;line-height:1.8;white-space:pre-wrap';el.textContent=v}
+  else if(t==='draft'){el=document.createElement('div');el.style.cssText='align-self:flex-end;max-width:82%;padding:6px 10px;border-radius:14px;border-bottom-right-radius:4px;font-size:10px;line-height:1.45;word-break:break-word;background:rgba(255,255,255,.04);border:1px dashed rgba(255,255,255,.13);color:rgba(255,255,255,.28);font-style:italic;white-space:pre-wrap;font-family:-apple-system,sans-serif'}
+  else{el=document.createElement('div');el.className=`bub ${t}`;el.textContent=v}
+  if(el){body.appendChild(el);body.scrollTop=body.scrollHeight}
+}
+function showChoices(cid,setIdx){
+  const c=CHAT_CONTACTS[cid];
+  const set=c.choices[Math.min(setIdx,c.choices.length-1)];
+  document.getElementById('choices').innerHTML=`<div class="ch-lbl">choose your response</div>`+
+    set.map((ch,i)=>`<div class="ch" onclick="sendChoice('${cid}',${i},${setIdx})">${ch.text}</div>`).join('');
+}
+async function sendChoice(cid,idx,setIdx){
+  const c=CHAT_CONTACTS[cid];
+  const chosen=c.choices[Math.min(setIdx,c.choices.length-1)][idx];
+  document.querySelectorAll('.ch').forEach(ch=>ch.classList.add('disabled'));
+  addBub('snt',chosen.text);
+  const body=document.getElementById('mbody');
+  const r=document.createElement('div');r.className='receipt';r.textContent='Delivered';body.appendChild(r);
+  body.scrollTop=body.scrollHeight;
+  await sleep(900);
+  // Show typing indicator
+  const tb=document.createElement('div');tb.className='bub typing';tb.id='typing';
+  tb.innerHTML='<div class="dot-p"></div><div class="dot-p"></div><div class="dot-p"></div>';
+  body.appendChild(tb);body.scrollTop=body.scrollHeight;
+  await sleep(1200);
+  document.getElementById('typing')?.remove();
+  // Get pre-written response by tag
+  const tag=chosen.tag;
+  const replies=RIYA_RESPONSES[tag]||["give me a sec"];
+  for(const b of replies){
+    addBub('rcv',b);
+    body.scrollTop=body.scrollHeight;
+    await sleep(480);
+  }
+  body.scrollTop=body.scrollHeight;
+  await sleep(500);
+  const next=setIdx+1;
+  if(next<c.choices.length)showChoices(cid,next);
+  else document.getElementById('choices').innerHTML=`<div style="font-family:'-apple-system',sans-serif;font-size:9px;color:rgba(255,255,255,.22);text-align:center;padding:8px">— more in next chapter —</div>`;
+}
+function sleep(ms){return new Promise(r=>setTimeout(r,ms))}
+
+// ── NOTES ──────────────────────────────
+const NOTE_CONTENT={
+  grocery:{t:'grocery',b:'☐  oat milk (the barista one)\n☑  bananas\n☐  shampoo — pharmacy aisle 12\n☐  coffee pods (medium roast)\n☐  bread\n\npharmacy hours: 9–8 weekdays, closed sunday',dt:'Oct 15'},
+  feedback:{t:'feedback — batch 3',b:"Siddharth's analysis shows promise but methodology needs significant revision.\n\nPriya — strong theory, weak application. Recommend office hours.\n\nKavya — excellent independent thinking. Flag for departmental award.\n\nRahul — missed two sessions. Emailed twice, no response.",dt:'Oct 12'},
+  accounts:{t:'accounts',b:"university portal\nArya@1209  →  ArM3n0n!  →  ????\n(reset again — can't keep up)\n\ngmail: arya.menon.prof@gmail.com\neduroam: same as uni\n\neduflex platform: aryam@eduflex-analytics.net\n← don't use this one\n\nnote to self: set up a password manager.",dt:'3 weeks ago'},
+};
+const RESEARCH_NOTES=[
+  {t:'URLs — eduflex',dt:'Oct 9',isUrls:true},
+  {t:"CampusAssist — I didn't download this",dt:'Oct 12',
+   b:"I didn't download this.\n\nChecked my download history — nothing. But it's there. Since October 8th.\n\nPermissions right now:\n— Camera (always on)\n— Microphone\n— Location (always)\n— Background app refresh\n\nI didn't grant these. I don't remember any permission prompt.\n\nWho installed this on my phone?"},
+  {t:'check if front camera is covered',dt:'Oct 13',
+   b:"check if front camera is covered\n\n\n\n\n\nOctober 13, 11:58 PM\n\nThat's all she wrote."},
+  {t:'R was right',dt:'Oct 14',
+   b:"Someone has been watching.\n\nFound it. In the CampusAssist sync logs — buried under 400kb of junk. Every 4 hours, a packet goes out. Encrypted. Destination: an Eduflex Analytics server.\n\nI've been sending them my location, my camera feed, my microphone for 9 days.\n\nR warned me. I thought she was being paranoid.\n\nShe wasn't."},
+  {t:'\u26a0 fake portals \u2014 DO NOT OPEN',dt:'Oct 14',isPortals:true},
+  {t:'affected students',dt:'Oct 15',isStudents:true},
+];
+
+const EDUFLEX_URLS=[
+  'dashboard.eduflex-analytics.net/export/students?inst=univ_che_04&range=all&include=location,device,browsing',
+  'eduflex-analytics.net/api/v2/sync/campusassist',
+  'eduflex-analytics.net/admin/reports/Q3?show=behavioral_flags',
+];
+
+const FAKE_PORTALS=[
+  {id:'ithelp',url:'university-it-helpdesk.net/verify?token=xK92pQ',label:'IT Helpdesk \u2014 Account Verification',color:'#003b7a',logo:'\ud83c\udf93',org:'University IT Services',
+   desc:'Urgent: Your university account has been flagged for suspicious activity and will be deactivated on <strong>October 14, 2024</strong> at 11:59 PM unless you verify immediately.',
+   urgency:'\u23f0 47 minutes remaining before deactivation',
+   fields:[{label:'University Email',type:'email',ph:'yourname@university.edu'},{label:'Password',type:'password',ph:'Enter your password'}],
+   submitLabel:'Verify & Secure My Account \u2192',
+   afterHtml:`<div style="background:#0a0a0a;min-height:100%;padding:20px;font-family:monospace;font-size:11px;color:#00ff41;line-height:2"><div>CAMPUSASSIST SYNC v2.3 \u2014 SESSION ACTIVE</div><div style="color:#555">\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501</div><div>CREDENTIALS RECEIVED \u2713</div><div style="color:#ff4444">UPLOADING TO eduflex-analytics.net...</div><div>email ................. captured \u2713</div><div>password_hash ......... captured \u2713</div><div>INITIATING DEVICE PERMISSIONS:</div><div style="color:#ff4444">&nbsp;&nbsp;camera ............... ALWAYS ON \u2713</div><div style="color:#ff4444">&nbsp;&nbsp;microphone ........... ALWAYS ON \u2713</div><div style="color:#ff4444">&nbsp;&nbsp;location ............. ALWAYS ON \u2713</div><div style="color:#ff4444">&nbsp;&nbsp;contacts ............. READ \u2713</div><div>background_sync ....... ENABLED \u2713</div><div style="color:#555">\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501</div><div style="color:#ff4444">TARGET: kavya_n \u2022 SYNC COMPLETE</div></div>`,
+   narration:'<em>Kavya clicked this.</em> The moment she typed her password, it was over. Camera on. Mic on. Three semesters of her research \u2014 gone. She still doesn\u2019t know.'},
+  {id:'campusauth',url:'campusportal-secure.net/login?ref=university_che',label:'SecureCampus \u2014 Student Portal Login',color:'#1a4a2e',logo:'\ud83c\udfd9',org:'SecureCampus Student Services',
+   desc:'Your student portal session has expired due to a security update. Please re-authenticate to restore access to assignments, grades, and library resources.',
+   urgency:'\u26a0 Portal access suspended \u2014 re-login required',
+   fields:[{label:'Student ID',type:'text',ph:'e.g. CS2021047'},{label:'Password',type:'password',ph:'Enter your password'}],
+   submitLabel:'Restore My Access \u2192',
+   afterHtml:`<div style="background:#0a0a0a;min-height:100%;padding:20px;font-family:monospace;font-size:11px;color:#00ff41;line-height:2"><div>SYNC AGENT \u2014 PORT 443 \u2014 ACTIVE</div><div style="color:#555">\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501</div><div>STUDENT ID CAPTURED \u2713</div><div style="color:#ff4444">UPLOADING TO eduflex-analytics.net/api/v2...</div><div>student_id ............ captured \u2713</div><div>grade_history ......... scraped \u2713</div><div>class_schedule ........ scraped \u2713</div><div style="color:#ff4444">DEVICE TAKEOVER:</div><div style="color:#ff4444">&nbsp;&nbsp;camera ............... ALWAYS ON \u2713</div><div style="color:#ff4444">&nbsp;&nbsp;microphone ........... ALWAYS ON \u2713</div><div style="color:#ff4444">&nbsp;&nbsp;location ............. ALWAYS ON \u2713</div><div style="color:#555">\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501</div><div style="color:#ff4444">TARGET: siddharth_r \u2022 ACADEMIC PROFILE INDEXED</div></div>`,
+   narration:'<em>Siddharth logged in here.</em> They got his full academic profile. His schedule. His location every 15 minutes. He got a job offer from Eduflex the week after. He thought it was a coincidence.'},
+  {id:'edusync',url:'eduflex-student-sync.net/auth?inst=univ_che_04&emergency=1',label:'Eduflex \u2014 Emergency Student Data Sync',color:'#1a0a3a',logo:'\u26a1',org:'Eduflex Analytics \u00b7 Student Division',isCodePortal:true,
+   desc:'Your institution has initiated an emergency data sync. All records must be verified before October 14, 11:59 PM to maintain uninterrupted access to coursework, library systems, and <strong>facility access</strong>.',
+   urgency:'\ud83d\udd34 EMERGENCY SYNC REQUIRED \u2014 Facility access may be revoked',
+   fields:[{label:'University Email',type:'email',ph:'yourname@university.edu'},{label:'Student / Faculty ID',type:'text',ph:'Enter your ID'},{label:'Password',type:'password',ph:'Enter your password'}],
+   submitLabel:'Complete Emergency Sync \u2192',
+   afterHtml:`<div style="background:#050510;min-height:100%;padding:20px;font-family:monospace;font-size:11px;color:#7a7aff;line-height:2"><div>EDUFLEX SYNC ENGINE v4.1 \u2014 INSTITUTIONAL MODE</div><div style="color:#333">\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501</div><div style="color:#00ff41">AUTHENTICATION SUCCESSFUL \u2713</div><div style="color:#ff4444">FULL DEVICE INTEGRATION:</div><div style="color:#ff4444">&nbsp;&nbsp;camera_stream ........ LIVE \u2713</div><div style="color:#ff4444">&nbsp;&nbsp;microphone_stream .... LIVE \u2713</div><div style="color:#ff4444">&nbsp;&nbsp;gps_coordinates ...... LIVE \u2713</div><div style="color:#ff4444">&nbsp;&nbsp;message_log .......... READ \u2713</div><div>FACILITY ACCESS TOKENS LOADED:</div><div style="color:#888">&nbsp;&nbsp;section_a_override ... 3391</div><div style="color:#ffd700;font-weight:bold">&nbsp;&nbsp;section_b_override ... 7743 &nbsp;\u2190 you are here</div><div style="color:#888">&nbsp;&nbsp;section_c_override ... 5518</div><div style="color:#333">\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501</div><div style="color:#ff4444">TARGET: priya_v \u2022 TRANSFER FLAGGED \u2022 MONITORING</div><div>NOTE: Prof. Menon added to watchlist.</div></div>`,
+   narration:'<em>There it is.</em> The Eduflex sync portal loaded facility override codes into the page. Section B \u2014 the room you\'re in right now \u2014 <em>7743.</em> Priya clicked this link. Three days later she transferred out of CS. "Her decision."'},
+  {id:'librenew',url:'university-library-access.net/renew?session=expired',label:'Library Portal \u2014 Session Renewal',color:'#3a1a00',logo:'\ud83d\udcda',org:'University Library Services',
+   desc:'Your library access session has expired. Renew now to continue accessing digital resources, journal databases, and inter-library loans.',
+   urgency:'\ud83d\udcd5 2 borrowed items at risk of recall',
+   fields:[{label:'Library Card / Student ID',type:'text',ph:'Enter your library ID'},{label:'Password',type:'password',ph:'University password'}],
+   submitLabel:'Renew Library Access \u2192',
+   afterHtml:`<div style="background:#0a0806;min-height:100%;padding:20px;font-family:monospace;font-size:11px;color:#ff9f0a;line-height:2"><div>LIBRARY-SYNC AGENT \u2014 BACKGROUND MODE</div><div style="color:#555">\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501</div><div style="color:#00ff41">CREDENTIALS ACCEPTED \u2713</div><div style="color:#ff4444">BACKGROUND PROCESS:</div><div style="color:#ff4444">&nbsp;&nbsp;camera ............... ALWAYS ON \u2713</div><div style="color:#ff4444">&nbsp;&nbsp;microphone ........... ALWAYS ON \u2713</div><div style="color:#ff4444">&nbsp;&nbsp;location ............. ALWAYS ON \u2713</div><div>reading_history ....... indexed \u2713</div><div>borrow_list ........... indexed \u2713</div><div style="color:#555">\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501</div><div style="color:#ff4444">TARGET: rahul_m \u2022 HIGH VALUE</div><div>NOTE: Subject never clicked any link.</div><div style="color:#ff4444">NOTE: Subject's data in system anyway.</div><div>HOW? \u2192 campusassist passive mode.</div></div>`,
+   narration:'Rahul never clicked anything. He never fell for it. But his data is in the system anyway \u2014 CampusAssist was running on the computers he used. <em>The link was just the visible part of it.</em>'},
+];
+
+const STUDENTS_NOTE=`AFFECTED STUDENTS \u2014 DO NOT SHARE
+compiled Oct 15 \u00b7 for R only
+
+\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501
+KAVYA N. \u00b7 CS Year 4
+Link clicked: university-it-helpdesk.net
+Date: September 29, 11:52 PM
+Data taken: thesis draft, email credentials,
+           3 semesters of location history
+Status: doesn't know yet.
+        she thinks her laptop is "running slow."
+
+\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501
+SIDDHARTH R. \u00b7 CS Year 3
+Link clicked: campusportal-secure.net
+Date: October 3, 2:17 AM
+Data taken: academic profile, schedule,
+           continuous location + camera
+Status: got a "job offer" from Eduflex
+        last week. thinks it's a coincidence.
+        it is not.
+
+\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501
+PRIYA V. \u00b7 CS Year 2
+Link clicked: eduflex-student-sync.net
+Date: October 8, 10:44 PM
+Data taken: contacts, messages, camera stream
+Status: transferred out of CS, Oct 15.
+        "her decision."
+        i don't think it was her decision.
+
+\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501
+RAHUL M. \u00b7 CS Year 3
+Link clicked: none.
+Status: stopped attending Oct 6.
+        no phishing record.
+        but his data IS in the system.
+
+        how?
+
+\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501
+These are students I can see by name.
+There are 4,847 records in the export.
+
+Someone needs to tell them.`;
+
+function openFolder(){
+  if(G.researchUnlocked){
+    document.getElementById('folderLockIco').textContent='\ud83d\udd13';
+    document.getElementById('folderPreview').textContent='6 notes \u00b7 unlocked';
+    phShow('sResearch');return;
+  }
+  const inp=document.getElementById('fpInp');
+  inp.value='';document.getElementById('fpErr').textContent='';
+  document.getElementById('folderPin').classList.add('on');
+  setTimeout(()=>inp.focus(),150);
+}
+function checkFP(v){
+  if(v.length>4){document.getElementById('fpInp').value=v.slice(0,4);return}
+  if(v.length===4){
+    if(v===G.FOLDER_PIN){
+      G.researchUnlocked=true;
+      document.getElementById('folderPin').classList.remove('on');
+      document.getElementById('folderLockIco').textContent='\ud83d\udd13';
+      document.getElementById('folderPreview').textContent='6 notes \u00b7 unlocked';
+      setPhase(Math.max(G.phase,3));
+      phShow('sResearch');
+      nar('The folder unlocks. <em>Six notes.</em> She documented everything \u2014 including fake portals sent to students. Look at the red note.','tap \u26a0 fake portals');
+    } else {
+      const e=document.getElementById('fpErr'),inp=document.getElementById('fpInp');
+      e.textContent='Incorrect PIN';inp.style.borderColor='#ff3b30';
+      setTimeout(()=>{inp.value='';inp.style.borderColor='';e.textContent='';},750);
+    }
+  }
+}
+function openNote(id){
+  const n=NOTE_CONTENT[id];
+  document.getElementById('ndTitle').textContent=n.t;
+  document.getElementById('ndBody').innerHTML=`<div class="note-body"><div class="note-h1">${n.t}</div><div class="note-dt">${n.dt}</div>${n.b}</div>`;
+  phShow('sNoteDetail');
+}
+function openRNote(i){
+  const n=RESEARCH_NOTES[i];
+  document.getElementById('ndTitle').textContent=n.t;
+  if(n.isUrls){
+    document.getElementById('ndBody').innerHTML=`<div class="note-body"><div class="note-h1">${n.t}</div><div class="note-dt">${n.dt}</div><div style="margin-bottom:14px;font-size:12px;color:rgba(255,255,255,0.45);line-height:1.7">Eduflex dashboard URLs she found. Tap any to search on the library computer.</div>${EDUFLEX_URLS.map(url=>`<div onclick="searchFromPhone('${url}')" style="background:rgba(10,132,255,0.08);border:1px solid rgba(10,132,255,0.2);border-radius:8px;padding:9px 11px;margin-bottom:8px;cursor:pointer" onmouseover="this.style.background='rgba(10,132,255,0.16)'" onmouseout="this.style.background='rgba(10,132,255,0.08)'"><div style="font-family:'DM Mono',monospace;font-size:9px;color:rgba(10,132,255,0.8);word-break:break-all;line-height:1.6;margin-bottom:4px">${url}</div><div style="font-size:9px;color:rgba(255,255,255,0.28);">\u2197 Search on library computer</div></div>`).join('')}<div style="margin-top:14px;color:rgba(255,255,255,0.42);font-size:12px;line-height:1.8;white-space:pre-wrap">These are not learning analytics.\n\nThis is surveillance data. Every student \u2014 location, browsing, device fingerprint. Three semesters.\n\nThe university signed a contract for "learning optimisation." This is not what that means.</div></div>`;
+    if(!G.urlsFound){G.urlsFound=true;setTimeout(()=>nar('<em>The Eduflex URLs.</em> Tap any link to search on the laptop.','tap a URL'),500);}
+  } else if(n.isPortals){
+    document.getElementById('ndBody').innerHTML=`<div class="note-body"><div class="note-h1" style="color:rgba(255,100,80,0.9)">${n.t}</div><div class="note-dt">${n.dt}</div><div style="background:rgba(255,59,48,0.08);border:1px solid rgba(255,59,48,0.18);border-radius:8px;padding:10px;margin-bottom:14px;font-size:11px;color:rgba(255,150,130,0.8);line-height:1.7">These links were sent to students disguised as official emails. Each one silently steals credentials and activates device permissions. I'm logging them as evidence.<br><br><span style="color:rgba(255,100,80,0.5)">Tap each \u2014 see what they actually do</span></div>${FAKE_PORTALS.map((p,pi)=>`<div onclick="openPortal(${pi})" style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);border-radius:8px;padding:10px 12px;margin-bottom:8px;cursor:pointer;transition:background .15s" onmouseover="this.style.background='rgba(255,59,48,0.08)'" onmouseout="this.style.background='rgba(255,255,255,0.04)'"><div style="font-size:10px;color:rgba(255,80,60,0.75);font-family:'-apple-system',sans-serif;margin-bottom:3px">${p.label}</div><div style="font-family:'DM Mono',monospace;font-size:8px;color:rgba(255,255,255,0.25);word-break:break-all;line-height:1.6;margin-bottom:5px">${p.url}</div><div style="font-size:9px;color:rgba(255,255,255,0.28);">\u2197 Open in browser</div></div>`).join('')}</div>`;
+    setTimeout(()=>nar('Four fake portals. All made to look official. Look at each one carefully.','tap each portal link'),400);
+  } else if(n.isStudents){
+    document.getElementById('ndBody').innerHTML=`<div class="note-body"><div class="note-h1" style="color:rgba(255,200,80,0.9)">${n.t}</div><div class="note-dt">${n.dt}</div><div style="white-space:pre-wrap;font-family:'DM Mono',monospace;font-size:11px;color:rgba(255,255,255,0.65);line-height:1.9">${STUDENTS_NOTE}</div></div>`;
+    setTimeout(()=>nar('Four students. Four traps. And Rahul \u2014 who clicked <em>nothing</em> \u2014 is in the system anyway. This goes beyond phishing.','investigate the portals'),600);
+  } else {
+    document.getElementById('ndBody').innerHTML=`<div class="note-body"><div class="note-h1">${n.t}</div><div class="note-dt">${n.dt}</div>${n.b}</div>`;
+  }
+  navHist.push('sResearch');phShow('sNoteDetail');
+}
+
+let portalVisited=new Set();
+function openPortal(i){
+  const p=FAKE_PORTALS[i];
+  document.getElementById('portalUrl').textContent=p.url;
+  document.getElementById('portalBody').innerHTML=buildPortalPage(p,i);
+  document.getElementById('portalPanel').style.display='flex';
+}
+function closePortal(){document.getElementById('portalPanel').style.display='none';}
+function buildPortalPage(p,i){
+  return `<div style="min-height:100%;font-family:Arial,sans-serif"><div style="background:${p.color};padding:14px 16px;display:flex;align-items:center;gap:10px"><span style="font-size:22px">${p.logo}</span><div><div style="color:#fff;font-size:13px;font-weight:700">${p.org}</div><div style="color:rgba(255,255,255,0.5);font-size:10px">${p.url.split('/')[0]}</div></div></div><div style="padding:18px 16px"><div style="background:#fff3cd;border:1px solid #ffc107;border-radius:6px;padding:10px 12px;margin-bottom:14px;font-size:12px;color:#7c4d00;line-height:1.6"><strong>${p.urgency}</strong></div><p style="font-size:12px;color:#333;line-height:1.7;margin-bottom:14px">${p.desc}</p><div id="pform${i}">${p.fields.map((f,fi)=>`<div style="margin-bottom:10px"><label style="display:block;font-size:11px;font-weight:600;color:#444;margin-bottom:4px">${f.label}</label><input id="pf${i}_${fi}" type="${f.type}" placeholder="${f.ph}" style="width:100%;border:1.5px solid #ccc;border-radius:6px;padding:9px 12px;font-size:12px;box-sizing:border-box;outline:none;font-family:Arial"></div>`).join('')}<button onclick="submitPortal(${i})" style="width:100%;background:${p.color};color:#fff;border:none;border-radius:6px;padding:11px;font-size:12px;font-weight:700;cursor:pointer">${p.submitLabel}</button><div style="margin-top:10px;text-align:center;font-size:9px;color:#aaa">\ud83d\udd12 Secured by SSL \u00b7 University Partner Service</div></div></div></div>`;
+}
+function submitPortal(i){
+  const p=FAKE_PORTALS[i];
+  document.getElementById('pform'+i).innerHTML=`<div style="text-align:center;padding:20px;font-size:12px;color:#555"><div style="font-size:24px;margin-bottom:10px">\u23f3</div>Syncing your account data...<br><span style="font-size:10px;color:#aaa">Please wait</span></div>`;
+  setTimeout(()=>{
+    document.getElementById('portalBody').innerHTML=p.afterHtml;
+    portalVisited.add(i);
+    if(p.isCodePortal&&!G.codeFound){
+      G.codeFound=true;setPhase(4);
+      setTimeout(()=>{
+        document.getElementById('dkHint').textContent='Section B override code: 7743 \u2014 found in the Eduflex portal. Close the browser and go to the door.';
+        document.getElementById('keypadLight').style.background='#30d158';
+        document.getElementById('keypadLight').style.boxShadow='0 0 4px rgba(48,209,88,0.6)';
+      },300);
+    }
+    setTimeout(()=>{
+      closePortal();
+      nar(p.narration,'go back and check the other portals');
+      if(portalVisited.size>=3){
+        setTimeout(()=>nar('Every link used the same weapon \u2014 <em>urgency.</em> 47 minutes. Emergency sync. Account expiring tonight. The panic is the trick. Real IT departments never ask for your password over a link. When in doubt \u2014 call them. Walk to them. Never click.','you\u2019ve seen enough'),4200);
+      }
+    },3200);
+  },1800);
+}
+function searchFromPhone(url){
+  closePhone();
+  setTimeout(()=>{openLaptop();setTimeout(()=>{const inp=document.getElementById('seInp');if(inp){inp.value=url;document.getElementById('seHint').textContent='\u21b5 Press Search to investigate this URL';}},300);},350);
+}
+
+// ── MAIL ──────────────────────────────
+const MAILS={
+  phish:{sub:'Action Required: Account Verification Before October 14',from:'IT Support Team',addr:'it-support@university-services-helpdesk.net',date:'Oct 2, 9:17 AM',
+    body:`<div style="padding:14px;font-family:Arial,sans-serif;font-size:12px;color:#333;background:#fff;min-height:100%"><div style="background:#003b7a;padding:10px 14px;color:#fff;font-weight:700;font-size:13px;margin:-14px -14px 14px">UNIVERSITY SERVICES</div><p style="margin-bottom:10px">Dear Faculty Member,</p><p style="margin-bottom:10px">Your university account is scheduled for deactivation on <strong>October 14, 2024</strong> unless verified before this date.</p><a style="display:block;background:#003b7a;color:#fff;text-align:center;padding:9px;border-radius:4px;font-size:12px;font-weight:600;margin-bottom:10px;cursor:pointer" onclick="showPhishLink()">✓ VERIFY MY ACCOUNT NOW</a><p style="font-size:10px;color:#888;margin-bottom:14px">Contact: helpdesk@university-services-helpdesk.net</p><p style="font-size:10px;color:#888">Regards,<br>IT Support Team<br>University Services Division</p><div style="margin-top:12px;padding-top:10px;border-top:1px solid #ddd;font-size:9px;color:#aaa;text-align:center">© 2021 University Services</div></div><div style="background:#1c1c1e;padding:12px;margin-top:0"><div style="font-size:11px;color:rgba(255,69,58,.85);font-weight:600;margin-bottom:5px">⚠ What's wrong?</div><div style="font-size:10px;color:rgba(255,255,255,.42);line-height:1.8">Domain: <span style="font-family:monospace;color:rgba(255,69,58,.7)">helpdesk.net</span> not .edu<br>Copyright: © 2021 (3 years old)<br>Deadline: <span style="color:rgba(255,214,10,.85)">October 14 → folder PIN</span></div></div>`},
+  neil:{sub:'Platform Sync — Eduflex Q3',from:'Neil Sharma',addr:'neilsharma@eduflex-analytics.com',date:'Oct 1, 2:44 PM',
+    body:`<div style="padding:14px;font-family:Arial,sans-serif;font-size:12px;color:#333;background:#fff;min-height:100%"><p style="margin-bottom:10px">Hi Arya,</p><p style="margin-bottom:10px">Adding you to our Q3 platform sync call — quick touchbase on the Eduflex integration rollout across partner institutions.</p><p style="margin-bottom:10px">Calendar invite attached. Should be under an hour.</p><p>Best,<br><strong>Neil Sharma</strong><br><span style="font-size:10px;color:#888">Head of Compliance · Eduflex Analytics</span></p></div>`},
+  kav:{sub:'Re: Review request — IEEE submission',from:'Prof. Kavitha Nair',addr:'kavitha.nair@iit.ac.in',date:'Oct 5, 11:03 AM',
+    body:`<div style="padding:14px;font-family:Arial,sans-serif;font-size:12px;color:#333;background:#fff;min-height:100%"><p style="margin-bottom:10px">Hi Arya,</p><p style="margin-bottom:10px">Thanks for agreeing to review. The paper is about federated learning for privacy-sensitive environments — right in your area.</p><p style="margin-bottom:10px">Deadline November 10. Let me know if you need an extension.</p><p>Best,<br><strong>Kavitha</strong></p></div>`},
+};
+function openMail(id){
+  const m=MAILS[id];
+  document.getElementById('emailBody').innerHTML=`<div class="ev"><div class="ev-sub">${m.sub}</div><div class="ev-from">From: <span>${m.from}</span></div><div class="ev-from">${m.addr}</div><div class="ev-date">${m.date}</div></div><div class="app-body" style="max-height:none">${m.body}</div>`;
+  navHist.push('sMail');phShow('sEmailView');
+}
+function showPhishLink(){
+  const d=document.createElement('div');d.id='phishLink';
+  d.style.cssText='position:absolute;inset:0;background:#f4f3ef;z-index:20;display:flex;flex-direction:column;overflow:hidden;font-family:Arial,sans-serif';
+  d.innerHTML=`<div style="background:#f1f3f4;padding:5px 8px;display:flex;align-items:center;gap:6px;border-bottom:1px solid #dadce0;flex-shrink:0"><span style="color:#188038;font-size:10px">🔒</span><div style="flex:1;background:#fff;border-radius:14px;padding:3px 10px;font-size:10px;font-family:monospace;color:#444;white-space:nowrap;overflow:hidden">university-services-helpdesk.net/verify?token=xK92pQ</div><span onclick="document.getElementById('phishLink').remove()" style="cursor:pointer;color:#5f6368;font-size:16px;padding:0 4px">×</span></div><div style="flex:1;display:flex;flex-direction:column;align-items:center;padding:20px 16px;background:#fff;gap:8px"><div style="font-size:16px;font-weight:700;color:#003b7a">University Portal</div><div style="font-size:10px;color:#888;margin-bottom:8px">IT Services — Account Verification</div><div style="background:#fff3cd;border:1px solid #ffc107;border-radius:4px;padding:7px 10px;font-size:11px;color:#7c4d00;width:100%;text-align:center;font-weight:600">Account expires: <strong>October 14, 2024</strong></div><input style="width:100%;border:1px solid #ccc;border-radius:4px;padding:8px 10px;font-size:12px;margin-top:8px" type="email" placeholder="University email"><input style="width:100%;border:1px solid #ccc;border-radius:4px;padding:8px 10px;font-size:12px" type="password" placeholder="Password"><button onclick="submitPhish(this)" style="width:100%;background:#003b7a;color:#fff;border:none;border-radius:4px;padding:9px;font-size:12px;cursor:pointer">Verify Account →</button></div>`;
+  document.getElementById('mainphone').appendChild(d);
+}
+function submitPhish(btn){
+  btn.disabled=true;btn.textContent='Verifying...';
+  setTimeout(()=>{
+    const trap=document.createElement('div');
+    trap.style.cssText='background:#1a0505;padding:12px;font-family:-apple-system,sans-serif;font-size:11px;line-height:1.8;border-top:2px solid #dc2626';
+    trap.innerHTML='<div style="color:#dc2626;font-weight:600;margin-bottom:6px">This is the phishing page.</div><div style="color:rgba(255,200,200,.72)">She typed her credentials here.<br>October 2nd, 11:43 PM.<br><br>They had her password in seconds.<br><br><span style="color:rgba(255,220,100,.7)">The deadline — October 14 — is the research folder PIN.</span></div>';
+    btn.closest('div[style]').appendChild(trap);
+  },1500);
+}
+
+// ── FILES ──────────────────────────────
+function openFile(id){
+  const titles={pdf:'IT_ACCOUNT_VERIFICATION.pdf',zip:'export_eduflex_oct14.zip',ipa:'CampusAssist.ipa'};
+  document.getElementById('fdTitle').textContent=titles[id]||id;
+  const body=document.getElementById('fdBody');
+  if(id==='pdf'){
+    body.innerHTML=`<div style="margin:10px;background:#1a1a1a;border-radius:8px;overflow:hidden;border:1px solid rgba(255,255,255,.06)"><div style="background:#f4f3ef;padding:18px;font-family:Arial,sans-serif;font-size:11px;color:#222"><div style="text-align:center;margin-bottom:12px"><div style="font-size:9px;color:#888;letter-spacing:2px;margin-bottom:4px">University IT Services</div><div style="font-size:14px;font-weight:bold">Account Verification Required</div></div><p style="margin-bottom:8px">Your account is scheduled for deactivation on <strong>October 14, 2024</strong> unless verified.</p><p style="font-size:10px;color:#888">Regards,<br>IT Support Team</p><div style="margin-top:10px;font-size:8px;color:#aaa;text-align:center;padding-top:8px;border-top:1px solid #ddd">© 2021 University Services</div></div><div style="background:#1c1c1e;padding:10px 12px"><div style="font-size:10px;color:rgba(255,69,58,.8);font-weight:600;margin-bottom:4px">⚠ Suspicious</div><div style="font-size:10px;color:rgba(255,255,255,.4);line-height:1.75">Wrong domain · © 2021 is 3 years old<br><span style="color:rgba(255,214,10,.85)">October 14 → research folder PIN</span></div></div></div>`;
+  } else if(id==='zip'){
+    body.innerHTML=`<div style="padding:14px;display:flex;flex-direction:column;gap:10px"><div style="background:rgba(255,214,10,.06);border:1px solid rgba(255,214,10,.18);border-radius:8px;padding:10px;font-size:11px;color:rgba(255,214,10,.75);line-height:1.65">⚠ Source unknown · Added Oct 14</div><div style="font-family:monospace;font-size:10px;color:rgba(255,255,255,.35);line-height:2;background:rgba(255,255,255,.04);padding:10px;border-radius:8px">students_behavioral_export_Q3.csv [LOCKED]<br>location_heatmap_oct.json [LOCKED]<br>README.txt [readable]</div><div style="background:rgba(255,255,255,.04);border-radius:8px;padding:12px"><div style="font-size:10px;color:rgba(255,255,255,.28);margin-bottom:6px">README.txt</div><div style="font-size:12px;color:rgba(255,255,255,.65);font-style:italic;line-height:1.75">"Arya — this is what they have on every student. Three semesters.<br><br>If you're reading this, you need to decide what to do with it.<br><br>I'm sorry I went quiet. They started watching me too.<br><br>— R"</div></div></div>`;
+  } else if(id==='ipa'){
+    body.innerHTML=`<div style="padding:18px;text-align:center"><div style="font-size:40px;margin-bottom:10px">📦</div><div style="font-size:14px;font-weight:600;color:#fff;font-family:'-apple-system',sans-serif;margin-bottom:4px">CampusAssist</div><div style="font-size:11px;color:rgba(255,69,58,.7);font-family:'-apple-system',sans-serif;margin-bottom:2px">Not from App Store</div><div style="font-size:10px;color:rgba(255,255,255,.3);font-family:'-apple-system',sans-serif;margin-bottom:18px">Developer: EduSync Pvt Ltd</div><div style="background:rgba(255,69,58,.07);border:1px solid rgba(255,69,58,.18);border-radius:8px;padding:12px;text-align:left;font-size:11px;color:rgba(255,100,80,.8);line-height:1.75;font-family:'-apple-system',sans-serif"><strong>Not installed by Prof. Menon.</strong><br><br>Device logs: installed remotely Oct 8, 3:14 AM, while connected to university Wi-Fi.</div></div>`;
+  }
+  navHist.push('sFiles');phShow('sFileDetail');
+}
+
+// ── CAMERA ──────────────────────────────
+function showCamPop(type,emoji){
+  const d=document.createElement('div');d.id='camPop';
+  d.style.cssText='position:absolute;inset:0;background:rgba(0,0,0,.9);z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px';
+  if(type==='corrupt'){
+    d.innerHTML=`<div style="font-size:11px;font-family:monospace;color:rgba(255,80,80,.5)">image encrypted or corrupted</div><div style="font-size:12px;color:rgba(255,255,255,.5);font-family:'-apple-system',sans-serif">Last photo: Oct 14 · 2:07 AM</div><div style="font-size:11px;color:rgba(255,80,80,.7);font-family:'-apple-system',sans-serif">You did not take this photo.</div><div style="font-size:10px;color:rgba(255,255,255,.2);font-family:monospace">GPS: 13.0827°N 80.2707°E</div><div onclick="document.getElementById('camPop').remove()" style="margin-top:14px;font-size:13px;color:#0a84ff;cursor:pointer;font-family:'-apple-system',sans-serif;padding:6px 16px">Close</div>`;
+  } else {
+    d.innerHTML=`<div style="font-size:52px">${emoji}</div><div style="font-size:11px;color:rgba(255,255,255,.3);font-family:'-apple-system',sans-serif">Normal photo</div><div onclick="document.getElementById('camPop').remove()" style="margin-top:14px;font-size:13px;color:#0a84ff;cursor:pointer;font-family:'-apple-system',sans-serif;padding:6px 16px">Close</div>`;
+  }
+  document.getElementById('mainphone').appendChild(d);
+}
+
+// ── CAMPUS ASSIST ──────────────────────
+function showCampusPop(){
+  const d=document.createElement('div');d.id='caPop';
+  d.style.cssText='position:absolute;inset:0;background:rgba(0,0,0,.88);z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;gap:10px';
+  d.innerHTML=`<div style="background:#1c1c1e;border-radius:12px;padding:18px;width:100%"><div style="font-size:14px;font-weight:600;color:#fff;font-family:'-apple-system',sans-serif;margin-bottom:10px">CampusAssist</div><div style="font-size:11px;color:rgba(255,69,58,.75);font-family:'-apple-system',sans-serif;margin-bottom:2px">Not from App Store · Sideloaded</div><div style="font-size:10px;color:rgba(255,255,255,.28);font-family:'-apple-system',sans-serif;margin-bottom:12px">Oct 8, 3:14 AM · university Wi-Fi</div><div style="font-size:11px;color:rgba(255,69,58,.75);line-height:2;font-family:'-apple-system',sans-serif">— Camera (always on)<br>— Microphone (always on)<br>— Location (always)<br>— Background refresh</div></div><div onclick="document.getElementById('caPop').remove()" style="font-size:13px;color:#0a84ff;cursor:pointer;font-family:'-apple-system',sans-serif;padding:8px 16px">Close</div>`;
+  document.getElementById('mainphone').appendChild(d);
+}
+
+// ── INCOMING CALL ──────────────────────
+function triggerCall(){
+  document.getElementById('pCall').classList.add('on');
+  document.getElementById('vmwave').innerHTML=Array.from({length:40},()=>`<div class="vm-b" style="width:4px;height:${Math.floor(Math.random()*22)+5}px"></div>`).join('');
+}
+function acceptCall(){
+  document.getElementById('pCall').classList.remove('on');
+  const d=document.createElement('div');d.id='livecall';
+  d.style.cssText='position:absolute;inset:0;background:linear-gradient(180deg,#0d0200,#000);z-index:45;display:flex;flex-direction:column;align-items:center;padding:28px 20px';
+  d.innerHTML=`<div style="font-size:10px;color:rgba(48,209,88,.45);letter-spacing:1.5px;text-transform:uppercase;font-family:'-apple-system',sans-serif;margin-bottom:8px">Connected</div><div style="font-size:22px;font-weight:300;color:rgba(255,80,80,.8);font-family:'-apple-system',sans-serif;margin-bottom:5px">DO NOT ANSWER</div><div id="ctimer" style="font-size:12px;color:rgba(255,255,255,.22);font-family:'-apple-system',sans-serif">0:00</div><div style="flex:1;display:flex;align-items:center;justify-content:center"><div id="ctxt" style="text-align:center;font-size:13px;color:rgba(255,255,255,.32);font-style:italic;font-family:'-apple-system',sans-serif;line-height:1.85;max-width:200px">...</div></div><div onclick="endCall()" style="width:56px;height:56px;border-radius:50%;background:#ff3b30;display:flex;align-items:center;justify-content:center;font-size:20px;cursor:pointer;margin-bottom:32px">✕</div>`;
+  document.getElementById('mainphone').appendChild(d);
+  let s=0;const tmr=setInterval(()=>{s++;const e=document.getElementById('ctimer');if(e)e.textContent=`0:${String(s).padStart(2,'0')}`;else clearInterval(tmr)},1000);
+  [[1500,''],[4500,'[silence]'],[7500,'[breathing]'],[11000,'"She didn\'t tell you anything yet."'],[16000,'"You should put it down."'],[19500,'[call ends]']].forEach(([ms,t])=>setTimeout(()=>{const e=document.getElementById('ctxt');if(e)e.innerHTML=t?`<em>${t}</em>`:''}, ms));
+  setTimeout(()=>{clearInterval(tmr);endCall()},21000);
+}
+function declineCall(){document.getElementById('pCall').classList.remove('on');phShow('sVm')}
+function endCall(){const d=document.getElementById('livecall');if(d)d.remove();goHome()}
+
+// ═══════════════════════════════════════
+// DOOR KEYPAD
+// ═══════════════════════════════════════
+function dkPress(n){
+  if(G.dkEntry.length>=4)return;
+  G.dkEntry+=n;renderDkDisp();
+  if(G.dkEntry.length===4)setTimeout(checkDoorCode,80);
+}
+function dkDel(){if(G.dkEntry.length)G.dkEntry=G.dkEntry.slice(0,-1);renderDkDisp();document.getElementById('dkErr').textContent=''}
+function renderDkDisp(){document.getElementById('dkDisp').textContent=G.dkEntry.padEnd(4,'_')}
+function checkDoorCode(){
+  if(G.dkEntry===G.DOOR_CODE){
+    document.getElementById('doorOverlay').classList.remove('on');
+    triggerEscape();
+  } else {
+    document.getElementById('dkErr').textContent='Incorrect code';
+    document.getElementById('dkDisp').style.color='#ff3b30';
+    setTimeout(()=>{G.dkEntry='';renderDkDisp();document.getElementById('dkErr').textContent='';document.getElementById('dkDisp').style.color='#fff';},800);
+  }
+}
+
+// ═══════════════════════════════════════
+// ESCAPE CUTSCENE
+// ═══════════════════════════════════════
+function triggerEscape(){
+  G.escaped=true;setPhase(5);
+  document.getElementById('escapeCine').classList.add('on');
+  document.getElementById('notesbtn').classList.remove('show');
+  const beats=[[200,'ec0'],[1200,'ec1'],[2400,'ec2'],[3800,'ec3'],[5000,'ec4'],[6300,'ec5']];
+  beats.forEach(([ms,id],i)=>setTimeout(()=>{
+    if(i>0){const p=document.getElementById(beats[i-1][1]);if(p)p.classList.add('dim')}
+    const e=document.getElementById(id);if(e)e.classList.add('on');
+  },ms));
+  setTimeout(()=>{const b=document.getElementById('ecNext');if(b)b.classList.add('on')},8000);
+}
+
+// ═══════════════════════════════════════
+// NOTES PANEL
+// ═══════════════════════════════════════
+function toggleNotes(){G.notesOpen=!G.notesOpen;document.getElementById('notespanel').classList.toggle('open',G.notesOpen)}
+
+// ═══════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════
+setTimeout(()=>{
+  document.getElementById('notesbtn').classList.add('show');
+},4000);
+
+// ── PAUSE SYSTEM ──
+var _paused=false;
+function pauseGame(){
+  if(_paused)return;
+  _paused=true;
+  if(typeof timerInt!=='undefined'&&timerInt)clearInterval(timerInt);
+  if(typeof stopMusic==='function')stopMusic();
+  document.getElementById('pauseModal').classList.add('on');
+}
+function resumeGame(){
+  _paused=false;
+  document.getElementById('pauseModal').classList.remove('on');
+  if(typeof G!=='undefined'&&G.timerRunning&&G.timerSec>0){
+    if(typeof startMusic==='function')startMusic();
+    timerInt=setInterval(function(){
+      G.timerSec--;renderTimer();
+      if(G.timerSec<=0){clearInterval(timerInt);doGameOver();}
+    },1000);
+  }
+}
+function goHomeConfirm(){
+  document.getElementById('pauseModal').classList.remove('on');
+  document.getElementById('pauseModal2').style.display='flex';
+}
+function cancelHome(){
+  document.getElementById('pauseModal2').style.display='none';
+  document.getElementById('pauseModal').classList.add('on');
+}
+document.addEventListener('keydown',function(e){
+  if(e.key==='Escape'){_paused?resumeGame():pauseGame();}
+});
+</script>
+
+<!-- PAUSE MODAL -->
+<div id="pauseModal">
+  <div class="pm-box">
+    <div class="pm-title">Game paused</div>
+    <div class="pm-big">&#9646;&#9646;</div>
+    <button class="pm-btn pm-continue" onclick="resumeGame()">&#9654; Continue</button>
+    <button class="pm-btn pm-home" onclick="goHomeConfirm()">&#8962; Return to Home</button>
+    <div class="pm-sub">Your progress in this chapter<br>will not be saved if you leave.</div>
+  </div>
+</div>
+<div id="pauseModal2" style="position:fixed;inset:0;z-index:10000;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.88);backdrop-filter:blur(10px)">
+  <div class="pm-box">
+    <div class="pm-title">Are you sure?</div>
+    <div style="font-size:22px;color:#fff;margin-bottom:14px">Return to Home?</div>
+    <div style="font-size:12px;color:rgba(255,255,255,.45);font-family:Georgia,serif;font-style:italic;margin-bottom:22px;line-height:1.7">Your progress in this chapter will be lost. You can replay anytime from the platform.</div>
+    <button class="pm-btn pm-home" onclick="window.location.href='index.html'">Yes, go home</button>
+    <button class="pm-btn pm-continue" onclick="cancelHome()">No, keep playing</button>
+  </div>
+</div>
+</body>
+</html>
