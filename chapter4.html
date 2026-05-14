@@ -234,10 +234,6 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:Geo
 .pause-fab{position:fixed;top:50px;left:50%;transform:translateX(-50%);z-index:600;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:5px 16px;font-size:10px;color:rgba(255,255,255,.4);cursor:pointer;font-family:'Courier New',monospace;letter-spacing:2px;transition:all .2s}
 .pause-fab:hover{color:#fff;border-color:rgba(255,255,255,.35);background:rgba(0,0,0,.8)}
 </style>
-<!-- Firebase for progress saving -->
-<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
 </head>
 <body>
 <button class="pause-fab" id="pauseFab" onclick="pauseGame()">&#9646;&#9646; PAUSE</button>
@@ -961,7 +957,6 @@ function checkCode(){
 function doGameOver(){clearInterval(timerInt);stopMusic();document.getElementById('termPanel').style.display='none';show('gameOver');}
 
 function triggerWin(){
-  saveChapterProgress(4);
   stopMusic();
   document.getElementById('hud').classList.remove('on');document.getElementById('nar').classList.remove('on');document.getElementById('termPanel').style.display='none';show('winScene');
   var beats=[[200,'ws0'],[1200,'ws1'],[2400,'ws2'],[3500,'ws3'],[4600,'ws4'],[6000,'ws5'],[7200,'ws6'],[8300,'ws7'],[9500,'ws8'],[11000,'ws9'],[12200,'ws10']];
@@ -1036,50 +1031,6 @@ function cancelHome(){
 document.addEventListener('keydown',function(e){
   if(e.key==='Escape'){_paused?resumeGame():pauseGame();}
 });
-
-// ── FIREBASE PROGRESS SAVING ──
-(function(){
-  var fbConfig={
-    apiKey:"AIzaSyBMCQ5LNbJKjaMp7KKk7_PXRIcC2d8JpTM",
-    authDomain:"after-the-click.firebaseapp.com",
-    projectId:"after-the-click",
-    storageBucket:"after-the-click.firebasestorage.app",
-    messagingSenderId:"729387240463",
-    appId:"1:729387240463:web:57a7fda5a73aef2bd0677a"
-  };
-  if(!firebase.apps.length) firebase.initializeApp(fbConfig);
-  window._fbAuth = firebase.auth();
-  window._fbDb  = firebase.firestore();
-})();
-
-function saveChapterProgress(chapterNum){
-  if(!window._fbAuth||!window._fbDb) return;
-  var user=window._fbAuth.currentUser;
-  if(!user){ console.log('Guest — progress not saved'); return; }
-  var update={};
-  update['progress.deadSignal.ch'+chapterNum]=true;
-  update['progress.deadSignal.lastCompleted']=chapterNum;
-  update['progress.deadSignal.updatedAt']=firebase.firestore.FieldValue.serverTimestamp();
-  window._fbDb.collection('users').doc(user.uid).update(update)
-    .then(function(){ showProgressSavedToast('Chapter '+chapterNum+' progress saved!'); })
-    .catch(function(e){ console.warn('Progress save failed:',e); });
-}
-
-function showProgressSavedToast(msg){
-  var t=document.getElementById('progressToast');
-  if(!t){
-    t=document.createElement('div');t.id='progressToast';
-    t.style.cssText='position:fixed;bottom:72px;left:50%;transform:translateX(-50%) translateY(60px);'
-      +'background:#0d2a18;border:1px solid rgba(0,200,120,.35);border-radius:8px;'
-      +'padding:10px 20px;font-size:11px;color:rgba(0,220,140,.9);font-family:Courier New,monospace;'
-      +'letter-spacing:1px;z-index:10000;transition:transform .35s cubic-bezier(.34,1.56,.64,1);'
-      +'white-space:nowrap;box-shadow:0 8px 30px rgba(0,0,0,.6);pointer-events:none';
-    document.body.appendChild(t);
-  }
-  t.textContent='✓  '+msg;
-  t.style.transform='translateX(-50%) translateY(0)';
-  setTimeout(function(){t.style.transform='translateX(-50%) translateY(60px)';},3000);
-}
 </script>
 <audio id="bgMusic" src="chapter4music.mp3" loop preload="auto"></audio>
 

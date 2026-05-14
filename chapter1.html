@@ -769,35 +769,31 @@ body{display:flex;flex-direction:column;font-family:'Special Elite',serif;cursor
 .ptinp{font-family:'Special Elite',serif;font-size:14px;background:transparent;border:none;border-bottom:1px solid rgba(0,0,0,0.25);width:46px;outline:none;color:#1a1208;text-align:center;letter-spacing:3px}
 .ptbtn{font-family:'Special Elite',serif;font-size:9px;background:#3d3020;color:#fde68a;border:none;padding:3px 7px;cursor:pointer}
 
-#pauseModal{position:fixed;inset:0;z-index:9999;display:none;pointer-events:none;align-items:center;justify-content:center;background:rgba(0,0,0,.82);backdrop-filter:blur(10px)}
-#pauseModal.on{display:flex;pointer-events:auto}
+/* ── PAUSE MODAL ── */
+#pauseModal{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.82);backdrop-filter:blur(10px)}
+#pauseModal.on{display:flex}
 .pm-box{background:#0d0d18;border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:32px 28px;max-width:320px;width:90%;text-align:center}
 .pm-title{font-family:'Courier New',monospace;font-size:13px;color:rgba(255,255,255,.35);letter-spacing:3px;text-transform:uppercase;margin-bottom:8px}
 .pm-big{font-family:Georgia,serif;font-size:32px;color:#fff;letter-spacing:-1px;margin-bottom:24px}
 .pm-btn{display:block;width:100%;padding:13px;border-radius:8px;font-size:12px;letter-spacing:2px;text-transform:uppercase;cursor:pointer;font-family:'Courier New',monospace;font-weight:500;transition:all .2s;border:1px solid transparent;margin-bottom:10px}
-.pm-continue{background:rgba(255,255,255,.1);color:#fff}.pm-continue:hover{background:rgba(255,255,255,.2)}
-.pm-home{background:rgba(255,59,48,.1);color:rgba(255,100,80,.9);border-color:rgba(255,59,48,.25)}.pm-home:hover{background:rgba(255,59,48,.22);color:#fff}
+.pm-continue{background:rgba(255,255,255,.1);color:#fff}
+.pm-continue:hover{background:rgba(255,255,255,.2)}
+.pm-home{background:rgba(255,59,48,.1);color:rgba(255,100,80,.9);border-color:rgba(255,59,48,.25)}
+.pm-home:hover{background:rgba(255,59,48,.22);color:#fff}
+.pm-sub{font-size:10px;color:rgba(255,255,255,.18);font-family:'Courier New',monospace;margin-top:6px;line-height:1.6}
 .pause-fab{position:fixed;top:50px;left:50%;transform:translateX(-50%);z-index:600;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:5px 16px;font-size:10px;color:rgba(255,255,255,.4);cursor:pointer;font-family:'Courier New',monospace;letter-spacing:2px;transition:all .2s}
 .pause-fab:hover{color:#fff;border-color:rgba(255,255,255,.35);background:rgba(0,0,0,.8)}
 </style>
-<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
 </head>
 <body>
 <button class="pause-fab" id="pauseFab" onclick="pauseGame()">&#9646;&#9646; PAUSE</button>
 
 <!-- TITLE CARD -->
 <div id="titlecard">
-  <div class="tc-eyebrow">Dead Signal &middot; Chapter 1</div>
+  <div class="tc-eyebrow">Chapter 1</div>
   <div class="tc-title">DEAD SIGNAL</div>
   <div class="tc-sub">The Library</div>
-  <div class="tc-chapter">Thursday, October 17 &middot; 6:43 PM &middot; University Library, Section B</div>
-  <div style="margin-top:22px;background:rgba(0,200,120,.07);border:1px solid rgba(0,200,120,.2);border-radius:8px;padding:12px 20px;max-width:400px;text-align:left">
-    <div style="font-size:9px;color:rgba(0,220,140,.6);letter-spacing:2px;font-family:Courier New,monospace;margin-bottom:6px">ABOUT PROGRESS SAVING</div>
-    <div style="font-size:12px;color:rgba(255,255,255,.65);font-family:Georgia,serif;line-height:1.75">Your progress is saved automatically after each chapter you complete.<br><span style="color:rgba(0,200,120,.7);font-family:Courier New,monospace;font-size:11px">You must be logged in &mdash; guest progress is not stored.</span></div>
-  </div>
-  <div id="tc-login-status" style="margin-top:8px;font-size:10px;font-family:Courier New,monospace;color:rgba(255,255,255,.22);min-height:18px;letter-spacing:1px"></div>
+  <div class="tc-chapter">Thursday, October 17 · 6:43 PM · University Library, Section B</div>
 </div>
 
 <!-- GAME -->
@@ -2124,7 +2120,6 @@ function checkDoorCode(){
 // ESCAPE CUTSCENE
 // ═══════════════════════════════════════
 function triggerEscape(){
-  saveChapterProgress(1);
   G.escaped=true;setPhase(5);
   document.getElementById('escapeCine').classList.add('on');
   document.getElementById('notesbtn').classList.remove('show');
@@ -2148,73 +2143,54 @@ setTimeout(()=>{
   document.getElementById('notesbtn').classList.add('show');
 },4000);
 
-// ── PAUSE ──
+// ── PAUSE SYSTEM ──
 var _paused=false;
 function pauseGame(){
-  if(_paused)return;_paused=true;
+  if(_paused)return;
+  _paused=true;
   if(typeof timerInt!=='undefined'&&timerInt)clearInterval(timerInt);
+  if(typeof stopMusic==='function')stopMusic();
   document.getElementById('pauseModal').classList.add('on');
 }
 function resumeGame(){
-  _paused=false;document.getElementById('pauseModal').classList.remove('on');
+  _paused=false;
+  document.getElementById('pauseModal').classList.remove('on');
   if(typeof G!=='undefined'&&G.timerRunning&&G.timerSec>0){
-    timerInt=setInterval(function(){G.timerSec--;renderTimer();if(G.timerSec<=0){clearInterval(timerInt);doGameOver();}},1000);
+    if(typeof startMusic==='function')startMusic();
+    timerInt=setInterval(function(){
+      G.timerSec--;renderTimer();
+      if(G.timerSec<=0){clearInterval(timerInt);doGameOver();}
+    },1000);
   }
 }
 function goHomeConfirm(){
   document.getElementById('pauseModal').classList.remove('on');
-  var pm2=document.getElementById('pauseModal2');pm2.style.display='flex';pm2.style.pointerEvents='auto';
+  document.getElementById('pauseModal2').style.display='flex';
 }
 function cancelHome(){
-  var pm2=document.getElementById('pauseModal2');pm2.style.display='none';pm2.style.pointerEvents='none';
+  document.getElementById('pauseModal2').style.display='none';
   document.getElementById('pauseModal').classList.add('on');
 }
-document.addEventListener('keydown',function(e){if(e.key==='Escape'){_paused?resumeGame():pauseGame();}});
-
-// ── FIREBASE PROGRESS ──
-(function(){
-  var cfg={apiKey:"AIzaSyBMCQ5LNbJKjaMp7KKk7_PXRIcC2d8JpTM",authDomain:"after-the-click.firebaseapp.com",projectId:"after-the-click",storageBucket:"after-the-click.firebasestorage.app",messagingSenderId:"729387240463",appId:"1:729387240463:web:57a7fda5a73aef2bd0677a"};
-  if(!firebase.apps.length)firebase.initializeApp(cfg);
-  window._fbAuth=firebase.auth();window._fbDb=firebase.firestore();
-  // Show login status on title card
-  firebase.auth().onAuthStateChanged(function(u){
-    var el=document.getElementById('tc-login-status');if(!el)return;
-    if(u){el.textContent='Logged in as '+u.displayName||'user'+' — progress will be saved';el.style.color='rgba(0,200,120,.6)';}
-    else{el.textContent='Playing as guest — progress will not be saved';el.style.color='rgba(255,255,255,.2)';}
-  });
-})();
-function saveChapterProgress(num){
-  if(!window._fbAuth||!window._fbDb)return;
-  var user=window._fbAuth.currentUser;if(!user)return;
-  var upd={};
-  upd['progress.deadSignal.ch'+num]=true;
-  upd['progress.deadSignal.lastCompleted']=num;
-  upd['progress.deadSignal.updatedAt']=firebase.firestore.FieldValue.serverTimestamp();
-  window._fbDb.collection('users').doc(user.uid).update(upd)
-    .then(function(){showProgressToast('Chapter '+num+' saved ✓');})
-    .catch(function(e){console.warn('Save failed:',e);});
-}
-function showProgressToast(msg){
-  var t=document.getElementById('_pt');
-  if(!t){t=document.createElement('div');t.id='_pt';t.style.cssText='position:fixed;bottom:68px;left:50%;transform:translateX(-50%) translateY(60px);background:#0d2a18;border:1px solid rgba(0,200,120,.35);border-radius:8px;padding:9px 20px;font-size:11px;color:rgba(0,220,140,.9);font-family:Courier New,monospace;letter-spacing:1px;z-index:10000;transition:transform .35s cubic-bezier(.34,1.56,.64,1);pointer-events:none';document.body.appendChild(t);}
-  t.textContent=msg;t.style.transform='translateX(-50%) translateY(0)';
-  setTimeout(function(){t.style.transform='translateX(-50%) translateY(60px)';},3000);
-}
+document.addEventListener('keydown',function(e){
+  if(e.key==='Escape'){_paused?resumeGame():pauseGame();}
+});
 </script>
 
+<!-- PAUSE MODAL -->
 <div id="pauseModal">
   <div class="pm-box">
     <div class="pm-title">Game paused</div>
     <div class="pm-big">&#9646;&#9646;</div>
     <button class="pm-btn pm-continue" onclick="resumeGame()">&#9654; Continue</button>
     <button class="pm-btn pm-home" onclick="goHomeConfirm()">&#8962; Return to Home</button>
+    <div class="pm-sub">Your progress in this chapter<br>will not be saved if you leave.</div>
   </div>
 </div>
-<div id="pauseModal2" style="position:fixed;inset:0;z-index:10000;display:none;pointer-events:none;align-items:center;justify-content:center;background:rgba(0,0,0,.88);backdrop-filter:blur(10px)">
+<div id="pauseModal2" style="position:fixed;inset:0;z-index:10000;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.88);backdrop-filter:blur(10px)">
   <div class="pm-box">
     <div class="pm-title">Are you sure?</div>
-    <div style="font-size:13px;color:#fff;margin-bottom:12px">Return to Home?</div>
-    <div style="font-size:12px;color:rgba(255,255,255,.45);font-family:Georgia,serif;font-style:italic;margin-bottom:22px;line-height:1.7">Progress will be lost if you leave mid-chapter.</div>
+    <div style="font-size:22px;color:#fff;margin-bottom:14px">Return to Home?</div>
+    <div style="font-size:12px;color:rgba(255,255,255,.45);font-family:Georgia,serif;font-style:italic;margin-bottom:22px;line-height:1.7">Your progress in this chapter will be lost. You can replay anytime from the platform.</div>
     <button class="pm-btn pm-home" onclick="window.location.href='index.html'">Yes, go home</button>
     <button class="pm-btn pm-continue" onclick="cancelHome()">No, keep playing</button>
   </div>
